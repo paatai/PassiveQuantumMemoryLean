@@ -48,7 +48,7 @@ theorem pow_le_linearTQORadius (k : ℕ) : bdlLambda ^ (2 * k) ≤ bdlLinearTQOR
 
 /-- If the two recovery chains change only near the term `c`, and `g` violates no check near the
 term, then the sign function reproduces the commutation sign of `c` and `g`. -/
-theorem sign_eq {k R ρ : ℕ} {x : Site k} {c g : PauliChain k} {r : ℝ}
+theorem sign_eq [K : LocalCleaners] {k R ρ : ℕ} {x : Site k} {c g : PauliChain k} {r : ℝ}
     (hc : ∀ p, c.1 p ≠ 0 ∨ c.2 p ≠ 0 → p.1 ∈ boxCube x R) (hR : R ≤ ρ) (hr : |r| ≤ ρ)
     (hρ : 2 * ρ + 1 ≤ bdlLinearTQORadius k)
     (hg : ∀ j ∈ flipSet k g, ρ + collarConstRCABDL * (2 * ρ + 1) < boxDist x (checkSite j))
@@ -155,7 +155,7 @@ theorem exp_gen_le_decay {n a : ℕ} (h : n ≤ 2 * a + 1) :
 open Classical in
 /-- The probability that a vertex of `Near` is violated in the hierarchy of the `X`-checks, after a
 shift of the syndrome by `m`. -/
-theorem sum_near_X_le {k n C₀ h : ℕ} {μ : Finset (Check k) → ℝ}
+theorem sum_near_X_le [K : LocalCleaners] {k n C₀ h : ℕ} {μ : Finset (Check k) → ℝ}
     (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) (hmh : m.card ≤ h) {Near : Finset (memoryTowerX k).V}
     (hcard : Near.card ≤ C₀) (hgen : ∀ v ∈ Near, n ≤ 2 * (memoryTowerX k).gen v + 1) :
@@ -170,7 +170,7 @@ theorem sum_near_X_le {k n C₀ h : ℕ} {μ : Finset (Check k) → ℝ}
 open Classical in
 /-- The probability that a vertex of `Near` is violated in the hierarchy of the `Z`-checks, after a
 shift of the syndrome by `m`. -/
-theorem sum_near_Z_le {k n C₀ h : ℕ} {μ : Finset (Check k) → ℝ}
+theorem sum_near_Z_le [K : LocalCleaners] {k n C₀ h : ℕ} {μ : Finset (Check k) → ℝ}
     (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) (hmh : m.card ≤ h) {Near : Finset (memoryTowerZ k).V}
     (hcard : Near.card ≤ C₀) (hgen : ∀ v ∈ Near, n ≤ 2 * (memoryTowerZ k).gen v + 1) :
@@ -193,13 +193,13 @@ theorem posQ_mem_ball_of_pullChain_ne {k R : ℕ} {x : Site k} {a c : Chain k}
 
 /-- The event that the sign function `pauliSign (recovery k ·) g` does not reproduce the commutation
 sign of the term `c` with `g`. -/
-def Bad {k : ℕ} (c g : PauliChain k) (s : Finset (Check k)) : Prop :=
+def Bad [K : LocalCleaners] {k : ℕ} (c g : PauliChain k) (s : Finset (Check k)) : Prop :=
   Realizable (flipSet k) (s ∆ flipSet k c) ∧
     pauliSign (recovery k (s ∆ flipSet k c)) g * pauliSign (recovery k s) g ≠ pauliSign c g
 
 /-- If `g` violates no check within a distance of order `ρ` of the term `c`, and the recovery chains
 are local at the scale `n`, then the term is bad with probability at most of order `decay n`. -/
-theorem sum_bad_le {k n R ρ C₀ h : ℕ} {r : ℝ} {x : Site k} {c g : PauliChain k}
+theorem sum_bad_le [K : LocalCleaners] {k n R ρ C₀ h : ℕ} {r : ℝ} {x : Site k} {c g : PauliChain k}
     (hlocX : (memoryTowerX k).LocalAt (2 * R + 4) r C₀ n)
     (hlocZ : (memoryTowerZ k).LocalAt (2 * R + 4) r C₀ n)
     (hc : ∀ p, c.1 p ≠ 0 ∨ c.2 p ≠ 0 → p.1 ∈ boxCube x R) (hR : R ≤ ρ) (hr : |r| ≤ ρ)
@@ -255,7 +255,8 @@ seal pauliSign in
 reproduces the commutation signs of the local terms with `g`, up to events of total probability
 at most `Cstar * |flipSet k g|`. The constant depends only on the side `R` of the supports of the
 terms and on the number `D` of terms per corner. -/
-theorem exists_gaugeBound (R D : ℕ) : ∃ Cstar : ℝ, 0 ≤ Cstar ∧ ∃ k₁ : ℕ, ∀ k, k₁ ≤ k →
+theorem exists_gaugeBound [K : LocalCleaners] (R D : ℕ) :
+    ∃ Cstar : ℝ, 0 ≤ Cstar ∧ ∃ k₁ : ℕ, ∀ k, k₁ ≤ k →
     ∀ (Λ : Type) [Fintype Λ] (L : LabelFamily (sideLength k) qCodeBDL Λ R D),
       L.data.GaugeBound 750 (499 / 500) Cstar := by
   obtain ⟨C₀, C₁, hloc⟩ := exists_memoryTower_localAt (2 * R + 4)

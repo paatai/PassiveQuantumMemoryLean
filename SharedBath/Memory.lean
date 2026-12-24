@@ -1,5 +1,5 @@
 import Proofs.InhomogeneousPeierls.GridSnapPullbackAndImmunity
-import Proofs.HierarchicalClusterDecoder.ZeroSpilloverBallParityHelpers
+import SharedBath.Decoder
 import Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
@@ -16,9 +16,16 @@ This file fixes the objects of Section 2 of the note that do not involve the bat
 * factorizations of the spin space in which the decoded observables are the Pauli matrices of a
   qubit.
 
-The welded code, its placement on the lattice, the two bare logical chains and the recursive parity
-rules are those of Hayden's formalization of the memory. They are used here through their
-definitions, not through existential statements.
+The welded code, its placement on the lattice and the two bare logical chains are those of Hayden's
+Lean formalization of the memory, and they are used here through their definitions. One choice in
+these definitions is open in Hayden's paper too. In Step 1 of the construction the vertices are
+shifted, and the paper proves that suitable shifts exist (Proposition 2.4). The formalization takes
+some shifts with the required bounds (`bdlLLLPerturbation`). The script `scripts/AllShifts.lean`
+checks that the main theorem holds for all shifts with these bounds.
+
+The recursive parity rules are in `SharedBath/Decoder.lean`. They depend on the local cleaners `K`
+of the decoder, and so do `Zdec`, `Xdec` and `LogicalFactorization`. The main theorem is about
+`K = haydenCleaners`, the rule of Hayden's paper, see `SharedBath/HaydenCleaners.lean`.
 
 Everything is written with matrices indexed by spin configurations. `mat` turns an operator on the
 many-body Hilbert space into its matrix in the computational basis.
@@ -36,7 +43,7 @@ open WeldedHierarchy WeldedHierarchy.BDLDecoder
 /-- The side `L = Λ ^ (2k+4)` of the open cubic lattice. -/
 abbrev sideLength (k : ℕ) : ℕ := bdlBoxSide k
 
-/-- The scale `Λ = 5.4 · 10²⁴`. -/
+/-- The side is `L = Λ ^ (2k+4)` with the scale `Λ = 5.4 · 10²⁴`. -/
 theorem sideLength_eq (k : ℕ) : sideLength k = 5400000000000000000000000 ^ (2 * k + 4) := rfl
 
 /-- The number of sites `N = L³`. -/
@@ -66,8 +73,10 @@ def mat {k : ℕ}
 /-- The labels of the checks: the `Z` pins of the slots, the `X`-checks, and the `Z`-checks. -/
 abbrev Check (k : ℕ) : Type := StaticCSSCheckIdx (sideLength k) qCodeBDL mMaxBDL
 
-/-- The check projection `Q j = (1 - S j)/2`. A label that carries no check (a pin label of a slot
-used by the code, or a label beyond the number of checks anchored at its site) gives `0`. -/
+/-- The check projection `Q j = (1 - S j)/2`. A label that carries no check gives `0`. Such a label
+is a pin label of a slot used by the code, a label beyond the number of checks anchored at its site,
+or the label of an empty check, `S j = 1`. Empty checks occur because the code complex has two
+labels for each corner square of a cylinder, and only one of them carries the check. -/
 def Q (k : ℕ) (j : Check k) : Matrix (Spins k) (Spins k) ℂ :=
   mat (staticCSSCheckProj (bdlLocalDescriptor k) j)
 
@@ -92,12 +101,14 @@ def transportRuleZ {B₁ B₂ : BundledCSSCode3D} (h : B₁ = B₂)
 def transportRuleX {B₁ B₂ : BundledCSSCode3D} (h : B₁ = B₂)
     (ψ : (B₁.M_X → ZMod 2) → ZMod 2) : (B₂.M_X → ZMod 2) → ZMod 2 := h ▸ ψ
 
-/-- The recursive parity rule `ψ_m` for the syndrome of the `Z`-checks, `m = 2k+2`. -/
-def psiZ (k : ℕ) : (BDLWeldedCheckZ k → ZMod 2) → ZMod 2 :=
+/-- The recursive parity rule `ψ_m` for the syndrome of the `Z`-checks, `m = 2k+2`, with the local
+cleaners `K`. -/
+def psiZ (K : LocalCleaners) (k : ℕ) : (BDLWeldedCheckZ k → ZMod 2) → ZMod 2 :=
   transportRuleZ (bdlIteratedBundled_eq (k + 1)) (multiscaleParityRuleDual k)
 
-/-- The recursive parity rule `ψ_m^∨` for the syndrome of the `X`-checks, `m = 2k+2`. -/
-def psiX (k : ℕ) : (BDLWeldedCheckX k → ZMod 2) → ZMod 2 :=
+/-- The recursive parity rule `ψ_m^∨` for the syndrome of the `X`-checks, `m = 2k+2`, with the local
+cleaners `K`. -/
+def psiX (K : LocalCleaners) (k : ℕ) : (BDLWeldedCheckX k → ZMod 2) → ZMod 2 :=
   transportRuleX (bdlIteratedBundled_eq (k + 1)) (multiscaleParityRulePrimal k)
 
 /-- The bare logical operator `Z̄`: the Pauli `Z` on the bare logical chain of the welded code. -/
@@ -108,13 +119,13 @@ def Xbar (k : ℕ) : Matrix (Spins k) (Spins k) ℂ := mat (weylPauliX (bdlPushC
 
 /-- `Z_dec = Z̄ ∑ s, (-1)^{ψ_m(s_Z)} P_s`. Here `s_Z = bdlPullSynZ k s` is the part of the syndrome
 on the `Z`-checks, without the pins, and `signScalar a = (-1)^a`. -/
-def Zdec (k : ℕ) : Matrix (Spins k) (Spins k) ℂ :=
-  Zbar k * ∑ s : Syndrome k, signScalar (psiZ k (bdlPullSynZ k s)) • Psyn k s
+def Zdec (K : LocalCleaners) (k : ℕ) : Matrix (Spins k) (Spins k) ℂ :=
+  Zbar k * ∑ s : Syndrome k, signScalar (psiZ K k (bdlPullSynZ k s)) • Psyn k s
 
 /-- `X_dec = X̄ ∑ s, (-1)^{ψ_m^∨(s_X)} P_s`. Here `s_X = bdlPullSynX k s` is the part of the
 syndrome on the `X`-checks. -/
-def Xdec (k : ℕ) : Matrix (Spins k) (Spins k) ℂ :=
-  Xbar k * ∑ s : Syndrome k, signScalar (psiX k (bdlPullSynX k s)) • Psyn k s
+def Xdec (K : LocalCleaners) (k : ℕ) : Matrix (Spins k) (Spins k) ℂ :=
+  Xbar k * ∑ s : Syndrome k, signScalar (psiX K k (bdlPullSynX k s)) • Psyn k s
 
 /-! ## The encoded qubit -/
 
@@ -128,17 +139,18 @@ seal bdlBoxSide in
 /-- A factorization `H_spin = A ⊗ G`, `A = ℂ²`, of the spin space in which the decoded observables
 are the standard Pauli matrices on `A`. The columns of `W` are the vectors `a ⊗ g`.
 
-It depends on the memory only, so it is fixed before any perturbation is chosen. That the checks act
-on `G` is a consequence, see `LogicalFactorization.exists_check`. Such factorizations exist, see
-`exists_logicalFactorization`. -/
-structure LogicalFactorization (k : ℕ) (G : Type) [Fintype G] [DecidableEq G] where
+It depends only on the memory and its decoder, so it is fixed before any perturbation is chosen.
+That the checks act on `G` is a consequence, see `LogicalFactorization.exists_check`. Such
+factorizations exist, see `exists_logicalFactorization`. -/
+structure LogicalFactorization (K : LocalCleaners) (k : ℕ) (G : Type) [Fintype G]
+    [DecidableEq G] where
   /-- The unitary `A ⊗ G → H_spin`. -/
   W : Matrix (Spins k) (Fin 2 × G) ℂ
   isometry : Wᴴ * W = 1
   coisometry : W * Wᴴ = 1
   /-- `Z_dec` acts as the Pauli matrix `Z` on `A`. -/
-  Zdec_eq : Wᴴ * Zdec k * W = pauliZ ⊗ₖ (1 : Matrix G G ℂ)
+  Zdec_eq : Wᴴ * Zdec K k * W = pauliZ ⊗ₖ (1 : Matrix G G ℂ)
   /-- `X_dec` acts as the Pauli matrix `X` on `A`. -/
-  Xdec_eq : Wᴴ * Xdec k * W = pauliX ⊗ₖ (1 : Matrix G G ℂ)
+  Xdec_eq : Wᴴ * Xdec K k * W = pauliX ⊗ₖ (1 : Matrix G G ℂ)
 
 end SharedBath

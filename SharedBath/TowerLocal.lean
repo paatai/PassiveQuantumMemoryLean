@@ -257,7 +257,7 @@ lemma parity_local {B : BundledCSSCode3D} (hB : HasBDLConeInvariants B) {T : Tow
 open scoped Classical in
 /-- Locality passes from a tower to the tower of the cleaned step. This step increases `gen` by one
 for the vertices of the coarse tower. -/
-lemma cleaned_local {B : BundledCSSCode3D} (hB : HasBDLConeInvariants B)
+lemma cleaned_local [K : LocalCleaners] {B : BundledCSSCode3D} (hB : HasBDLConeInvariants B)
     {T : Tower (dualBundled B)} {r ρ : ℝ} {C₀ : ℕ} {P P' : ℕ → Prop} (hr : 7005 ≤ r) (hρ : 0 ≤ ρ)
     (hP : ∀ g, P g → P' (g + 1)) (hT : LocalGen T r ρ C₀ P) :
     LocalGen (Tower.cleaned T) r ((bdlLambda : ℝ) * ρ + (r + 13000) * (bdlLambda : ℝ)) C₀ P' := by
@@ -329,7 +329,8 @@ lemma parity_all {B : BundledCSSCode3D} (hB : HasBDLConeInvariants B) {T : Tower
 open scoped Classical in
 /-- If a tower is local for all depths `n ≤ N`, then the tower of the cleaned step is local for all
 depths `n ≤ N + 1`. -/
-lemma cleaned_all {B : BundledCSSCode3D} (hB : HasBDLConeInvariants B) {T : Tower (dualBundled B)}
+lemma cleaned_all [K : LocalCleaners] {B : BundledCSSCode3D} (hB : HasBDLConeInvariants B)
+    {T : Tower (dualBundled B)}
     {r : ℝ} {N : ℕ} (hr : 7005 ≤ r)
     (h : ∀ n ≤ N, LocalGen T r (radius r n) (count r) fun g => n ≤ 2 * g + 1) :
     ∀ n ≤ N + 1, LocalGen (Tower.cleaned T) r (radius r n) (count r) fun g => n ≤ 2 * g := by
@@ -360,7 +361,7 @@ lemma base_all {B : BundledCSSCode3D} (hB : HasBDLConeInvariants B) {r : ℝ} (h
     (radius_nonneg hr 0) fun _ h => h
 
 /-- Locality of the towers over the `X`-checks, for all depths. -/
-lemma towerX_local {r : ℝ} (hr : 7005 ≤ r) (j : ℕ) :
+lemma towerX_local [K : LocalCleaners] {r : ℝ} (hr : 7005 ≤ r) (j : ℕ) :
     ∀ n ≤ 2 * j, LocalGen (towerX j) r (radius r n) (count r) fun g => n ≤ 2 * g := by
   induction j with
   | zero =>
@@ -372,7 +373,7 @@ lemma towerX_local {r : ℝ} (hr : 7005 ≤ r) (j : ℕ) :
       (hasBDLConeInvariants_bdlRandomStepX _ hB)) hr (parity_all hB hr ih)
 
 /-- Locality of the towers over the `Z`-checks, for all depths. -/
-lemma towerZ_local {r : ℝ} (hr : 7005 ≤ r) (j : ℕ) :
+lemma towerZ_local [K : LocalCleaners] {r : ℝ} (hr : 7005 ≤ r) (j : ℕ) :
     ∀ n ≤ 2 * j, LocalGen (towerZ j) r (radius r n) (count r) fun g => n ≤ 2 * g + 1 := by
   induction j with
   | zero =>
@@ -410,7 +411,8 @@ end TowerLocal
 /-- Locality of the recovery chains of the memory, with constants that do not depend on its size. A
 change of a chain in a ball of radius `r` changes the recovery chain only in the concentric ball of
 radius `C₁ Λⁿ`, unless one of at most `C₀` vertices `v` with `gen v ≥ (n - 1) / 2` is violated. -/
-theorem exists_memoryTower_localAt (r : ℝ) : ∃ (C₀ : ℕ) (C₁ : ℝ), ∀ k n, n ≤ 2 * k + 2 →
+theorem exists_memoryTower_localAt [K : LocalCleaners] (r : ℝ) :
+    ∃ (C₀ : ℕ) (C₁ : ℝ), ∀ k n, n ≤ 2 * k + 2 →
     (memoryTowerX k).LocalAt r (C₁ * (bdlLambda : ℝ) ^ n) C₀ n ∧
       (memoryTowerZ k).LocalAt r (C₁ * (bdlLambda : ℝ) ^ n) C₀ n := by
   have hr₁ : (7005 : ℝ) ≤ max |r| 7005 := le_max_right _ _

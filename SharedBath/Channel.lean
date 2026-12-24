@@ -47,15 +47,17 @@ def swapEvolveRead {n c : Type} [Fintype n] [Fintype c]
 
 /-- The identification of `H_spin ⊗ B` with `A ⊗ (G ⊗ B)` given by a factorization
 `H_spin = A ⊗ G`. -/
-def LogicalFactorization.frame {k : ℕ} {G b : Type} [Fintype G] [DecidableEq G] [DecidableEq b]
-    (fac : LogicalFactorization k G) : Matrix (Spins k × b) (Fin 2 × (G × b)) ℂ :=
+def LogicalFactorization.frame {K : LocalCleaners} {k : ℕ} {G b : Type} [Fintype G]
+    [DecidableEq G] [DecidableEq b] (fac : LogicalFactorization K k G) :
+    Matrix (Spins k × b) (Fin 2 × (G × b)) ℂ :=
   (fac.W ⊗ₖ (1 : Matrix b b ℂ)).submatrix id (Equiv.prodAssoc (Fin 2) G b).symm
 
 /-- The storage channel `N_t(τ) = Tr_{GB} [U_t (τ ⊗ Tr_A ρ) U_t†]`, where `U_t = e^{-itH}` and
 `ρ` is the joint Gibbs state of `H = H₀ + H_B + ∑ i, V i` at inverse temperature `β ≤ ∞`. -/
-def storageChannel {k : ℕ} {G b ι : Type} [Fintype G] [DecidableEq G] [Fintype b] [DecidableEq b]
-    [Fintype ι] {R d₀ : ℕ} (fac : LogicalFactorization k G) (c : Coupling k b ι R d₀)
-    (β : ℝ≥0∞) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
+def storageChannel {K : LocalCleaners} {k : ℕ} {G b ι : Type} [Fintype G] [DecidableEq G]
+    [Fintype b] [DecidableEq b] [Fintype ι] {R d₀ : ℕ} (fac : LogicalFactorization K k G)
+    (c : Coupling k b ι R d₀) (β : ℝ≥0∞) (t : ℝ) :
+    Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
   swapEvolveRead fac.frame (evolution c.hamiltonian t) (gibbs c.hamiltonian β)
 
 /-! ## Trace norm and diamond norm -/

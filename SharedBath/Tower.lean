@@ -1,4 +1,4 @@
-import Proofs.HierarchicalClusterDecoder.ZeroSpilloverWitnessDecoder
+import SharedBath.CleanerWitness
 
 /-!
 # The cluster hierarchy of a syndrome
@@ -94,7 +94,7 @@ open Classical in
 /-- The tower over the `Z`-checks of `R_X B`, obtained from a tower over the `Z`-checks of `B`.
 Fine checks are joined to a coarse check when they lie in its two-hop pool, and to each other when
 they lie in a common pool. -/
-def cleaned {B : BundledCSSCode3D} (T : Tower (dualBundled B)) :
+def cleaned [K : LocalCleaners] {B : BundledCSSCode3D} (T : Tower (dualBundled B)) :
     Tower (dualBundled (bdlRandomStepX B)) where
   V := T.V ⊕ FineZ B
   Adj := StepGraphAdj T.Adj T.top (BDLDualVertLink B)
@@ -109,13 +109,13 @@ def cleaned {B : BundledCSSCode3D} (T : Tower (dualBundled B)) :
 end Tower
 
 /-- The tower over the `X`-checks of the level `2n` code. -/
-def towerX : (n : ℕ) → Tower (bdlIteratedBundled n)
+def towerX [K : LocalCleaners] : (n : ℕ) → Tower (bdlIteratedBundled n)
   | 0 => Tower.base _
   | n + 1 => Tower.cleaned (B := dualBundled (bdlRandomStepX (bdlIteratedBundled n)))
       (Tower.parity (towerX n))
 
 /-- The tower over the `Z`-checks of the level `2n` code. -/
-def towerZ : (n : ℕ) → Tower (dualBundled (bdlIteratedBundled n))
+def towerZ [K : LocalCleaners] : (n : ℕ) → Tower (dualBundled (bdlIteratedBundled n))
   | 0 => Tower.base _
   | n + 1 => Tower.parity (B := dualBundled (bdlRandomStepX (bdlIteratedBundled n)))
       (Tower.cleaned (B := bdlIteratedBundled n) (towerZ n))
@@ -128,11 +128,11 @@ def Tower.castZ {B₁ B₂ : BundledCSSCode3D} (h : B₁ = B₂) (T : Tower (dua
     Tower (dualBundled B₂) := h ▸ T
 
 /-- The tower over the `X`-checks of the memory, at level `m = 2k+2`. -/
-def memoryTowerX (k : ℕ) : Tower (bdlWeldedBundled k) :=
+def memoryTowerX [K : LocalCleaners] (k : ℕ) : Tower (bdlWeldedBundled k) :=
   Tower.castX (bdlIteratedBundled_eq (k + 1)) (towerX (k + 1))
 
 /-- The tower over the `Z`-checks of the memory, at level `m = 2k+2`. -/
-def memoryTowerZ (k : ℕ) : Tower (dualBundled (bdlWeldedBundled k)) :=
+def memoryTowerZ [K : LocalCleaners] (k : ℕ) : Tower (dualBundled (bdlWeldedBundled k)) :=
   Tower.castZ (bdlIteratedBundled_eq (k + 1)) (towerZ (k + 1))
 
 /-! ## The two properties of a tower that are used -/

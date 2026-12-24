@@ -2,6 +2,7 @@ import SharedBath.CouplingModel
 import SharedBath.DecodedObservables
 import SharedBath.Diamond
 import SharedBath.Gauge
+import SharedBath.HaydenCleaners
 import SharedBath.RareEvent
 import SharedBath.Storage
 import SharedBath.Window
@@ -93,15 +94,17 @@ section Observables
 variable {k : ℕ} {b Λ : Type} [Fintype b] [DecidableEq b]
   (M : SyndromeModel (Spins k × b) (Check k) Λ (PauliChain k))
 
-theorem Xdec_kronecker_one (hP : ∀ s, M.P s = Psyn k (boolSyndrome s) ⊗ₖ (1 : Matrix b b ℂ))
+theorem Xdec_kronecker_one [K : LocalCleaners]
+    (hP : ∀ s, M.P s = Psyn k (boolSyndrome s) ⊗ₖ (1 : Matrix b b ℂ))
     (hU : ∀ g, M.U g = pauli g ⊗ₖ (1 : Matrix b b ℂ)) :
-    Xdec k ⊗ₖ (1 : Matrix b b ℂ) = M.decoded (logicalX k) (signX k) := by
+    Xdec K k ⊗ₖ (1 : Matrix b b ℂ) = M.decoded (logicalX k) (signX k) := by
   rw [Xdec_eq_sum, SyndromeModel.decoded, hU, kronecker_one_mul, sum_kronecker_one]
   simp_rw [hP, Matrix.smul_kronecker]
 
-theorem Zdec_kronecker_one (hP : ∀ s, M.P s = Psyn k (boolSyndrome s) ⊗ₖ (1 : Matrix b b ℂ))
+theorem Zdec_kronecker_one [K : LocalCleaners]
+    (hP : ∀ s, M.P s = Psyn k (boolSyndrome s) ⊗ₖ (1 : Matrix b b ℂ))
     (hU : ∀ g, M.U g = pauli g ⊗ₖ (1 : Matrix b b ℂ)) :
-    Zdec k ⊗ₖ (1 : Matrix b b ℂ) = M.decoded (logicalZ k) (signZ k) := by
+    Zdec K k ⊗ₖ (1 : Matrix b b ℂ) = M.decoded (logicalZ k) (signZ k) := by
   rw [Zdec_eq_sum, SyndromeModel.decoded, hU, kronecker_one_mul, sum_kronecker_one]
   simp_rw [hP, Matrix.smul_kronecker]
 
@@ -118,11 +121,13 @@ theorem norm_le_one_of_mul_self {n : Type} [Fintype n] [DecidableEq n] {A : Matr
     nlinarith [norm_nonneg (1 : Matrix n n ℂ)]
   nlinarith [norm_nonneg A]
 
-theorem signX_eq (k : ℕ) (s : Finset (Check k)) : signX k s = 1 ∨ signX k s = -1 := by
+theorem signX_eq [K : LocalCleaners] (k : ℕ) (s : Finset (Check k)) :
+    signX k s = 1 ∨ signX k s = -1 := by
   unfold signX
   split_ifs <;> simp
 
-theorem signZ_eq (k : ℕ) (s : Finset (Check k)) : signZ k s = 1 ∨ signZ k s = -1 := by
+theorem signZ_eq [K : LocalCleaners] (k : ℕ) (s : Finset (Check k)) :
+    signZ k s = 1 ∨ signZ k s = -1 := by
   unfold signZ
   split_ifs <;> simp
 
@@ -131,7 +136,8 @@ theorem signZ_eq (k : ℕ) (s : Finset (Check k)) : signZ k s = 1 ∨ signZ k s 
 open Classical in
 /-- The second moments of the commutators of the Hamiltonian with `X_dec`, `Z_dec` and
 `X_dec Z_dec`, in a state whose syndrome distribution is admissible. -/
-theorem commutator_moments {k R D : ℕ} {b Λ : Type} [Fintype b] [DecidableEq b] [Fintype Λ]
+theorem commutator_moments [K : LocalCleaners] {k R D : ℕ} {b Λ : Type} [Fintype b]
+    [DecidableEq b] [Fintype Λ]
     (L : LabelFamily (sideLength k) qCodeBDL Λ R D)
     (M : SyndromeModel (Spins k × b) (Check k) Λ (PauliChain k)) (hL : M.toSyndromeData = L.data)
     (hP : ∀ s, M.P s = Psyn k (boolSyndrome s) ⊗ₖ (1 : Matrix b b ℂ))
@@ -143,8 +149,8 @@ theorem commutator_moments {k R D : ℕ} {b Λ : Type} [Fintype b] [DecidableEq 
         signX k (s ∆ flipSet k g) * signX k s = pauliSign g (logicalX k) ∧
         signZ k (s ∆ flipSet k g) * signZ k s = pauliSign g (logicalZ k))
     (hbad : ∀ ℓ, ∑ s with (s ∈ Bad ∨ s ∆ M.mask ℓ ∈ Bad), M.weight ρ s ≤ p) :
-    (let X := Xdec k ⊗ₖ (1 : Matrix b b ℂ)
-     let Z := Zdec k ⊗ₖ (1 : Matrix b b ℂ)
+    (let X := Xdec K k ⊗ₖ (1 : Matrix b b ℂ)
+     let Z := Zdec K k ⊗ₖ (1 : Matrix b b ℂ)
      ∀ A ∈ ({X, Z, X * Z} : Set (Matrix (Spins k × b) (Spins k × b) ℂ)),
       (Matrix.trace (ρ * ((M.H * A - A * M.H)ᴴ * (M.H * A - A * M.H)))).re ≤
         (Fintype.card Λ * (2 * J * Real.sqrt p)) ^ 2) := by
@@ -161,12 +167,12 @@ theorem commutator_moments {k R D : ℕ} {b Λ : Type} [Fintype b] [DecidableEq 
   have hX1 : ‖X‖ ≤ 1 := by
     refine norm_le_one_of_mul_self ?_ ?_
     · rw [Matrix.IsHermitian, Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one,
-        (Xdec_isHermitian k).eq]
+        (Xdec_isHermitian K k).eq]
     · rw [← kronecker_one_mul, Xdec_mul_self, Matrix.one_kronecker_one]
   have hZ1 : ‖Z‖ ≤ 1 := by
     refine norm_le_one_of_mul_self ?_ ?_
     · rw [Matrix.IsHermitian, Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one,
-        (Zdec_isHermitian k).eq]
+        (Zdec_isHermitian K k).eq]
     · rw [← kronecker_one_mul, Zdec_mul_self, Matrix.one_kronecker_one]
   have hsignℓ : ∀ ℓ s, M.P s ≠ 0 → ¬ (s ∈ Bad ∨ s ∆ M.mask ℓ ∈ Bad) →
       signX k (s ∆ M.mask ℓ) * signX k s = M.sgn (logicalX k) ℓ ∧
@@ -269,19 +275,20 @@ theorem assocFrame_coisometry {W : Matrix n (Fin 2 × G) ℂ} (h : W * Wᴴ = 1)
 
 end Frame
 
-theorem LogicalFactorization.frame_eq {k : ℕ} {G b : Type} [Fintype G] [DecidableEq G]
-    [DecidableEq b] (fac : LogicalFactorization k G) :
+theorem LogicalFactorization.frame_eq {K : LocalCleaners} {k : ℕ} {G b : Type} [Fintype G]
+    [DecidableEq G] [DecidableEq b] (fac : LogicalFactorization K k G) :
     fac.frame = assocFrame b fac.W := rfl
 
 /-! ## The storage error of one coupling -/
 
 /-- The storage error in terms of the second moments of the commutators of the Hamiltonian with the
 decoded observables. -/
-theorem diamondNorm_storageChannel_le {k : ℕ} {G b ι : Type} [Fintype G] [DecidableEq G]
-    [Fintype b] [DecidableEq b] [Nonempty b] [Fintype ι] {R d₀ : ℕ} (fac : LogicalFactorization k G)
-    (c : Coupling k b ι R d₀) (hH : c.hamiltonian.IsHermitian) (β : ℝ≥0∞) {δ : ℝ} (hδ : 0 ≤ δ)
-    (h : let X := Xdec k ⊗ₖ (1 : Matrix b b ℂ)
-      let Z := Zdec k ⊗ₖ (1 : Matrix b b ℂ)
+theorem diamondNorm_storageChannel_le {K : LocalCleaners} {k : ℕ} {G b ι : Type} [Fintype G]
+    [DecidableEq G] [Fintype b] [DecidableEq b] [Nonempty b] [Fintype ι] {R d₀ : ℕ}
+    (fac : LogicalFactorization K k G) (c : Coupling k b ι R d₀) (hH : c.hamiltonian.IsHermitian)
+    (β : ℝ≥0∞) {δ : ℝ} (hδ : 0 ≤ δ)
+    (h : let X := Xdec K k ⊗ₖ (1 : Matrix b b ℂ)
+      let Z := Zdec K k ⊗ₖ (1 : Matrix b b ℂ)
       ∀ A ∈ ({X, Z, X * Z} : Set (Matrix (Spins k × b) (Spins k × b) ℂ)),
         (Matrix.trace (gibbs c.hamiltonian β * ((c.hamiltonian * A - A * c.hamiltonian)ᴴ *
           (c.hamiltonian * A - A * c.hamiltonian)))).re ≤ δ ^ 2) (t : ℝ) :
@@ -348,7 +355,8 @@ theorem moment_constant_le {l D N J c x : ℝ} (hl : 0 ≤ l) (hJ : 0 ≤ J) (hc
 open Classical in
 /-- For small local terms, the second moments of the commutators of the Hamiltonian with the decoded
 observables are exponentially small in `w`, at every inverse temperature `750 ≤ β < ∞`. -/
-theorem moments_le_finite {k R D d h : ℕ} {J Cstar Cr : ℝ} {b Λ : Type} [Fintype b] [DecidableEq b]
+theorem moments_le_finite [K : LocalCleaners] {k R D d h : ℕ} {J Cstar Cr : ℝ} {b Λ : Type}
+    [Fintype b] [DecidableEq b]
     [Nonempty b] [Fintype Λ] (L : LabelFamily (sideLength k) qCodeBDL Λ R D)
     (M : SyndromeModel (Spins k × b) (Check k) Λ (PauliChain k)) (hL : M.toSyndromeData = L.data)
     (hP : ∀ s, M.P s = Psyn k (boolSyndrome s) ⊗ₖ (1 : Matrix b b ℂ))
@@ -365,8 +373,8 @@ theorem moments_le_finite {k R D d h : ℕ} {J Cstar Cr : ℝ} {b Λ : Type} [Fi
       ∀ μ, Admissible (flipSet k) 750 (499 / 500) μ →
         ∑ s with (s ∈ Bad ∨ s ∆ flipSet k g ∈ Bad), μ s ≤ Cr * Real.exp (-22 * w k))
     {β : ℝ} (hβ : 750 ≤ β) :
-    (let X := Xdec k ⊗ₖ (1 : Matrix b b ℂ)
-     let Z := Zdec k ⊗ₖ (1 : Matrix b b ℂ)
+    (let X := Xdec K k ⊗ₖ (1 : Matrix b b ℂ)
+     let Z := Zdec K k ⊗ₖ (1 : Matrix b b ℂ)
      ∀ A ∈ ({X, Z, X * Z} : Set (Matrix (Spins k × b) (Spins k × b) ℂ)),
       (Matrix.trace (gibbs M.H (ENNReal.ofReal β) *
         ((M.H * A - A * M.H)ᴴ * (M.H * A - A * M.H)))).re ≤
@@ -386,13 +394,13 @@ theorem moments_le_finite {k R D d h : ℕ} {J Cstar Cr : ℝ} {b Λ : Type} [Fi
 
 /-- For small local terms, the second moments of the commutators of the Hamiltonian with the decoded
 observables are exponentially small in `w`, at every inverse temperature `750 ≤ β ≤ ∞`. -/
-theorem exists_moments_le (R d₀ : ℕ) :
+theorem exists_moments_le [K : LocalCleaners] (R d₀ : ℕ) :
     ∃ Jstar : ℝ, 0 < Jstar ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
       ∀ (b : Type) [Fintype b] [DecidableEq b] [Nonempty b] (ι : Type) [Fintype ι]
         (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
       c.hamiltonian.IsHermitian ∧ ∀ β : ℝ≥0∞, 750 ≤ β →
-        (let X := Xdec k ⊗ₖ (1 : Matrix b b ℂ)
-         let Z := Zdec k ⊗ₖ (1 : Matrix b b ℂ)
+        (let X := Xdec K k ⊗ₖ (1 : Matrix b b ℂ)
+         let Z := Zdec K k ⊗ₖ (1 : Matrix b b ℂ)
          ∀ A ∈ ({X, Z, X * Z} : Set (Matrix (Spins k × b) (Spins k × b) ℂ)),
           (Matrix.trace (gibbs c.hamiltonian β * ((c.hamiltonian * A - A * c.hamiltonian)ᴴ *
             (c.hamiltonian * A - A * c.hamiltonian)))).re ≤
@@ -467,32 +475,26 @@ theorem exists_siteCount_le (C : ℝ) :
         rw [Real.exp_add, Real.exp_log hA0, h8]
     _ ≤ Real.exp (5 * w k) := Real.exp_le_exp.mpr h6
 
-/-- **Uniform storage with a shared bath** (Theorem 1 of the note).
-
-Fix `R` and `d₀`. There are constants `Jstar > 0`, `C < ∞` and `k₀` such that for `k ≥ k₀`, for
-every factorization `H_spin = A ⊗ G` in which the decoded observables are the Pauli matrices of
-`A`, for every finite-dimensional bath and every coupling of range `R` and multiplicity `d₀` with
-`‖V i‖ ≤ Jstar`, for every `750 ≤ β ≤ ∞` and every time `t`,
-`‖N_t - id‖_⋄ ≤ min {2, C N |t| e^{-11 w}}`.
-In particular the error is at most `e^{-2w}` for `|t| ≤ e^{4w}` and all sufficiently large `k`. -/
-theorem uniform_storage (R d₀ : ℕ) :
+/-- Theorem 1 of the note for a decoder with arbitrary valid local cleaners `K`. The theorem
+`uniform_storage` is the case in which `K` is the rule of Hayden's paper. -/
+theorem uniform_storage_of_cleaners (K : LocalCleaners) (R d₀ : ℕ) :
     ∃ Jstar : ℝ, 0 < Jstar ∧ ∃ C : ℝ, ∃ k₀ : ℕ,
       (∀ k : ℕ, k₀ ≤ k →
-        ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization k G)
+        ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization K k G)
           (b : Type) [Fintype b] [DecidableEq b] [Nonempty b]
           (ι : Type) [Fintype ι] (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
         ∀ β : ℝ≥0∞, 750 ≤ β → ∀ t : ℝ,
           diamondNorm (storageChannel fac c β t - LinearMap.id) ≤
             min 2 (C * siteCount k * |t| * Real.exp (-11 * w k))) ∧
       (∃ k₁ : ℕ, ∀ k : ℕ, k₁ ≤ k →
-        ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization k G)
+        ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization K k G)
           (b : Type) [Fintype b] [DecidableEq b] [Nonempty b]
           (ι : Type) [Fintype ι] (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
         ∀ β : ℝ≥0∞, 750 ≤ β → ∀ t : ℝ, |t| ≤ Real.exp (4 * w k) →
           diamondNorm (storageChannel fac c β t - LinearMap.id) ≤ Real.exp (-2 * w k)) := by
   obtain ⟨J, hJ, C, hC, k₀, hmom⟩ := exists_moments_le R d₀
   have hmain : ∀ k : ℕ, k₀ ≤ k →
-      ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization k G)
+      ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization K k G)
         (b : Type) [Fintype b] [DecidableEq b] [Nonempty b]
         (ι : Type) [Fintype ι] (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ J) →
       ∀ β : ℝ≥0∞, 750 ≤ β → ∀ t : ℝ,
@@ -518,5 +520,32 @@ theorem uniform_storage (R d₀ : ℕ) :
         rw [← Real.exp_add, ← Real.exp_add]
         congr 1
         ring
+
+/-- **Uniform storage with a shared bath** (Theorem 1 of the note).
+
+Fix `R` and `d₀`. There are constants `Jstar > 0`, `C < ∞` and `k₀` such that for `k ≥ k₀`, for
+every factorization `H_spin = A ⊗ G` in which the decoded observables are the Pauli matrices of
+`A`, for every finite-dimensional bath and every coupling of range `R` and multiplicity `d₀` with
+`‖V i‖ ≤ Jstar`, for every `750 ≤ β ≤ ∞` and every time `t`,
+`‖N_t - id‖_⋄ ≤ min {2, C N |t| e^{-11 w}}`.
+In particular the error is at most `e^{-2w}` for `|t| ≤ e^{4w}` and all sufficiently large `k`.
+
+The decoder is Hayden's decoder, with the local cleaners `haydenCleaners`. -/
+theorem uniform_storage (R d₀ : ℕ) :
+    ∃ Jstar : ℝ, 0 < Jstar ∧ ∃ C : ℝ, ∃ k₀ : ℕ,
+      (∀ k : ℕ, k₀ ≤ k →
+        ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization haydenCleaners k G)
+          (b : Type) [Fintype b] [DecidableEq b] [Nonempty b]
+          (ι : Type) [Fintype ι] (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
+        ∀ β : ℝ≥0∞, 750 ≤ β → ∀ t : ℝ,
+          diamondNorm (storageChannel fac c β t - LinearMap.id) ≤
+            min 2 (C * siteCount k * |t| * Real.exp (-11 * w k))) ∧
+      (∃ k₁ : ℕ, ∀ k : ℕ, k₁ ≤ k →
+        ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization haydenCleaners k G)
+          (b : Type) [Fintype b] [DecidableEq b] [Nonempty b]
+          (ι : Type) [Fintype ι] (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
+        ∀ β : ℝ≥0∞, 750 ≤ β → ∀ t : ℝ, |t| ≤ Real.exp (4 * w k) →
+          diamondNorm (storageChannel fac c β t - LinearMap.id) ≤ Real.exp (-2 * w k)) :=
+  uniform_storage_of_cleaners haydenCleaners R d₀
 
 end SharedBath

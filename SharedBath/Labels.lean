@@ -56,12 +56,12 @@ def LabelFamily.data {k : ℕ} {Λ : Type} [Fintype Λ] {R D : ℕ}
 def boolSyndrome {k : ℕ} (s : Finset (Check k)) : Syndrome k := fun j => decide (j ∈ s)
 
 /-- The sign of the decoder in the `X`-check sector. -/
-def signX (k : ℕ) (s : Finset (Check k)) : ℝ :=
-  if psiX k (bdlPullSynX k (boolSyndrome s)) = 0 then 1 else -1
+def signX [K : LocalCleaners] (k : ℕ) (s : Finset (Check k)) : ℝ :=
+  if psiX K k (bdlPullSynX k (boolSyndrome s)) = 0 then 1 else -1
 
 /-- The sign of the decoder in the `Z`-check sector. -/
-def signZ (k : ℕ) (s : Finset (Check k)) : ℝ :=
-  if psiZ k (bdlPullSynZ k (boolSyndrome s)) = 0 then 1 else -1
+def signZ [K : LocalCleaners] (k : ℕ) (s : Finset (Check k)) : ℝ :=
+  if psiZ K k (bdlPullSynZ k (boolSyndrome s)) = 0 then 1 else -1
 
 /-- The matrix of the Pauli operator with chains `g`: first `Z(a)`, then `X(b)`. -/
 def pauli {k : ℕ} (g : PauliChain k) : Matrix (Spins k) (Spins k) ℂ :=

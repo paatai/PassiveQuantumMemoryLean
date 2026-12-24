@@ -63,13 +63,13 @@ theorem inParity_mem_act {B : BundledCSSCode3D} (T : Tower B)
   inl_mem_extend
 
 /-- The vertices of `T` as coarse vertices of `Tower.cleaned T`. -/
-def inCleaned {B : BundledCSSCode3D} (T : Tower (dualBundled B)) (v : T.V) :
+def inCleaned [LocalCleaners] {B : BundledCSSCode3D} (T : Tower (dualBundled B)) (v : T.V) :
     (Tower.cleaned T).V :=
   (Sum.inl v : T.V ⊕ FineZ B)
 
 /-- A coarse vertex is violated in `Tower.cleaned T` exactly if it is violated in `T` for the
 syndrome that the cleaner leaves. -/
-theorem inCleaned_mem_act {B : BundledCSSCode3D} (T : Tower (dualBundled B))
+theorem inCleaned_mem_act [K : LocalCleaners] {B : BundledCSSCode3D} (T : Tower (dualBundled B))
     (S : (dualBundled (bdlRandomStepX B)).M_X → ZMod 2) (v : T.V) :
     inCleaned T v ∈ (Tower.cleaned T).act S ↔
       v ∈ T.act (rxCleanedCoarseSyndrome (bdlPerturbedOfBundled B) bdlSubdivPred S) :=
@@ -77,7 +77,7 @@ theorem inCleaned_mem_act {B : BundledCSSCode3D} (T : Tower (dualBundled B))
 
 /-- A check of the top level is violated in `Tower.cleaned T` exactly if the syndrome does not
 vanish there. -/
-theorem top_mem_cleaned_act {B : BundledCSSCode3D} (T : Tower (dualBundled B))
+theorem top_mem_cleaned_act [K : LocalCleaners] {B : BundledCSSCode3D} (T : Tower (dualBundled B))
     (S : (dualBundled (bdlRandomStepX B)).M_X → ZMod 2)
     (x : (dualBundled (bdlRandomStepX B)).M_X) :
     (Tower.cleaned T).top x ∈ (Tower.cleaned T).act S ↔ S x ≠ 0 :=
@@ -87,7 +87,7 @@ theorem top_mem_cleaned_act {B : BundledCSSCode3D} (T : Tower (dualBundled B))
 
 /-- The bottom vertices of `towerX (k + 1)`: the `X`-checks of the code after the first pair of
 welding steps. -/
-def baseX : (k : ℕ) → (bdlIteratedBundled 1).M_X → (towerX (k + 1)).V
+def baseX [K : LocalCleaners] : (k : ℕ) → (bdlIteratedBundled 1).M_X → (towerX (k + 1)).V
   | 0 => (towerX 1).top
   | k + 1 => fun x =>
       inCleaned (B := dualBundled (bdlRandomStepX (bdlIteratedBundled (k + 1))))
@@ -95,14 +95,14 @@ def baseX : (k : ℕ) → (bdlIteratedBundled 1).M_X → (towerX (k + 1)).V
 
 /-- There are `k` cleaned steps between the top level and the bottom vertices: a parity step does
 not change `gen`, and a cleaned step adds one. -/
-theorem gen_baseX (k : ℕ) (x : (bdlIteratedBundled 1).M_X) :
+theorem gen_baseX [K : LocalCleaners] (k : ℕ) (x : (bdlIteratedBundled 1).M_X) :
     (towerX (k + 1)).gen (baseX k x) = k := by
   induction k with
   | zero => rfl
   | succ k ih => exact congrArg (· + 1) ih
 
 /-- A bottom vertex is violated exactly if the pushed syndrome does not vanish there. -/
-theorem baseX_mem_act (k : ℕ) (S : (bdlIteratedBundled (k + 1)).M_X → ZMod 2)
+theorem baseX_mem_act [K : LocalCleaners] (k : ℕ) (S : (bdlIteratedBundled (k + 1)).M_X → ZMod 2)
     (x : (bdlIteratedBundled 1).M_X) :
     baseX k x ∈ (towerX (k + 1)).act S ↔ pushedSyndromePrimal k S x ≠ 0 := by
   induction k with
@@ -116,7 +116,8 @@ theorem baseX_mem_act (k : ℕ) (S : (bdlIteratedBundled (k + 1)).M_X → ZMod 2
 
 /-- The bottom vertices of `towerZ (k + 1)`: the `Z`-checks of the code after the first welding
 step. -/
-def baseZ : (k : ℕ) → (bdlRandomStepX (bdlIteratedBundled 0)).M_Z → (towerZ (k + 1)).V
+def baseZ [K : LocalCleaners] :
+    (k : ℕ) → (bdlRandomStepX (bdlIteratedBundled 0)).M_Z → (towerZ (k + 1)).V
   | 0 => fun x =>
       inParity (B := dualBundled (bdlRandomStepX (bdlIteratedBundled 0)))
         (Tower.cleaned (B := bdlIteratedBundled 0) (towerZ 0))
@@ -127,14 +128,14 @@ def baseZ : (k : ℕ) → (bdlRandomStepX (bdlIteratedBundled 0)).M_Z → (tower
         (inCleaned (B := bdlIteratedBundled (k + 1)) (towerZ (k + 1)) (baseZ k x))
 
 /-- There are `k` cleaned steps between the top level and the bottom vertices. -/
-theorem gen_baseZ (k : ℕ) (x : (bdlRandomStepX (bdlIteratedBundled 0)).M_Z) :
+theorem gen_baseZ [K : LocalCleaners] (k : ℕ) (x : (bdlRandomStepX (bdlIteratedBundled 0)).M_Z) :
     (towerZ (k + 1)).gen (baseZ k x) = k := by
   induction k with
   | zero => rfl
   | succ k ih => exact congrArg (· + 1) ih
 
 /-- A bottom vertex is violated exactly if the pushed syndrome does not vanish there. -/
-theorem baseZ_mem_act (k : ℕ) (S : (bdlIteratedBundled (k + 1)).M_Z → ZMod 2)
+theorem baseZ_mem_act [K : LocalCleaners] (k : ℕ) (S : (bdlIteratedBundled (k + 1)).M_Z → ZMod 2)
     (x : (bdlRandomStepX (bdlIteratedBundled 0)).M_Z) :
     baseZ k x ∈ (towerZ (k + 1)).act S ↔
       pushedSyndromeDualHalf k (coarsePrimalSyndrome
@@ -181,7 +182,7 @@ theorem le_of_mem_image {V M : Type} [Fintype M] [DecidableEq V] {f : M → V} {
 
 /-- A change of a chain in a ball of radius `Λ ^ (2k)` does not change the decoded parity of the
 `X`-check syndrome if no bottom vertex is violated. -/
-theorem parity_eq_of_disjoint_baseX (k : ℕ) (x0 : Point3D)
+theorem parity_eq_of_disjoint_baseX [K : LocalCleaners] (k : ℕ) (x0 : Point3D)
     (e e' : (bdlIteratedBundled (k + 1)).Q → ZMod 2)
     (hball : ∀ q, e q ≠ e' q →
       (bdlIteratedBundled (k + 1)).code.posQ q ∈ ball3D x0 ((bdlLambda : ℝ) ^ (2 * k)))
@@ -201,7 +202,7 @@ theorem parity_eq_of_disjoint_baseX (k : ℕ) (x0 : Point3D)
 
 /-- A change of a chain in a ball of radius `Λ ^ (2k)` does not change the decoded parity of the
 `Z`-check syndrome if no bottom vertex is violated. -/
-theorem parity_eq_of_disjoint_baseZ (k : ℕ) (x0 : Point3D)
+theorem parity_eq_of_disjoint_baseZ [K : LocalCleaners] (k : ℕ) (x0 : Point3D)
     (e e' : (bdlIteratedBundled (k + 1)).Q → ZMod 2)
     (hball : ∀ q, e q ≠ e' q →
       (bdlIteratedBundled (k + 1)).code.posQ q ∈ ball3D x0 ((bdlLambda : ℝ) ^ (2 * k)))
@@ -220,7 +221,8 @@ theorem parity_eq_of_disjoint_baseZ (k : ℕ) (x0 : Point3D)
   · exact h (eq_zero_of_disjoint_image (baseZ_mem_act k _) hd')
 
 /-- The bottom vertices for the `X`-checks, for a code that is equal to the iterated code. -/
-theorem exists_base_castX (k : ℕ) {B : BundledCSSCode3D} (h : bdlIteratedBundled (k + 1) = B) :
+theorem exists_base_castX [K : LocalCleaners] (k : ℕ) {B : BundledCSSCode3D}
+    (h : bdlIteratedBundled (k + 1) = B) :
     ∃ Base : Finset (Tower.castX h (towerX (k + 1))).V,
       Base.card ≤ Fintype.card (bdlIteratedBundled 1).M_X ∧
       (∀ v ∈ Base, k ≤ (Tower.castX h (towerX (k + 1))).gen v) ∧
@@ -237,7 +239,8 @@ theorem exists_base_castX (k : ℕ) {B : BundledCSSCode3D} (h : bdlIteratedBundl
     parity_eq_of_disjoint_baseX k⟩
 
 /-- The bottom vertices for the `Z`-checks, for a code that is equal to the iterated code. -/
-theorem exists_base_castZ (k : ℕ) {B : BundledCSSCode3D} (h : bdlIteratedBundled (k + 1) = B) :
+theorem exists_base_castZ [K : LocalCleaners] (k : ℕ) {B : BundledCSSCode3D}
+    (h : bdlIteratedBundled (k + 1) = B) :
     ∃ Base : Finset (Tower.castZ h (towerZ (k + 1))).V,
       Base.card ≤ Fintype.card (bdlRandomStepX (bdlIteratedBundled 0)).M_Z ∧
       (∀ v ∈ Base, k ≤ (Tower.castZ h (towerZ (k + 1))).gen v) ∧
@@ -260,27 +263,29 @@ open TowerBase
 /-- **The bottom level for the `X`-checks.** There is a set `Base` of boundedly many vertices with
 `gen v ≥ k` such that the decoded parity of a chain does not change under a change of the chain in a
 ball of radius `Λ ^ (2k)`, provided that no vertex of `Base` is violated for either chain. -/
-theorem exists_baseX : ∃ C₀ : ℕ, ∀ k, ∃ Base : Finset (memoryTowerX k).V, Base.card ≤ C₀ ∧
+theorem exists_baseX [K : LocalCleaners] :
+    ∃ C₀ : ℕ, ∀ k, ∃ Base : Finset (memoryTowerX k).V, Base.card ≤ C₀ ∧
     (∀ v ∈ Base, k ≤ (memoryTowerX k).gen v) ∧
     ∀ (x0 : Point3D) (e e' : BDLWeldedQubit k → ZMod 2),
       (∀ q, e q ≠ e' q → (bdlWeldedCode k).posQ q ∈ ball3D x0 ((bdlLambda : ℝ) ^ (2 * k))) →
       Disjoint Base ((memoryTowerX k).act (syndrome (bdlWeldedCode k) e)) →
       Disjoint Base ((memoryTowerX k).act (syndrome (bdlWeldedCode k) e')) →
-      psiX k (syndrome (bdlWeldedCode k) e') + dualPairing (bdlWeldedLX k) e' =
-        psiX k (syndrome (bdlWeldedCode k) e) + dualPairing (bdlWeldedLX k) e :=
+      psiX K k (syndrome (bdlWeldedCode k) e') + dualPairing (bdlWeldedLX k) e' =
+        psiX K k (syndrome (bdlWeldedCode k) e) + dualPairing (bdlWeldedLX k) e :=
   ⟨_, fun k => exists_base_castX k (bdlIteratedBundled_eq (k + 1))⟩
 
 /-- **The bottom level for the `Z`-checks.** There is a set `Base` of boundedly many vertices with
 `gen v ≥ k` such that the decoded parity of a chain does not change under a change of the chain in a
 ball of radius `Λ ^ (2k)`, provided that no vertex of `Base` is violated for either chain. -/
-theorem exists_baseZ : ∃ C₀ : ℕ, ∀ k, ∃ Base : Finset (memoryTowerZ k).V, Base.card ≤ C₀ ∧
+theorem exists_baseZ [K : LocalCleaners] :
+    ∃ C₀ : ℕ, ∀ k, ∃ Base : Finset (memoryTowerZ k).V, Base.card ≤ C₀ ∧
     (∀ v ∈ Base, k ≤ (memoryTowerZ k).gen v) ∧
     ∀ (x0 : Point3D) (e e' : BDLWeldedQubit k → ZMod 2),
       (∀ q, e q ≠ e' q → (bdlWeldedCode k).posQ q ∈ ball3D x0 ((bdlLambda : ℝ) ^ (2 * k))) →
       Disjoint Base ((memoryTowerZ k).act (syndrome (dualCode (bdlWeldedCode k)) e)) →
       Disjoint Base ((memoryTowerZ k).act (syndrome (dualCode (bdlWeldedCode k)) e')) →
-      psiZ k (syndrome (dualCode (bdlWeldedCode k)) e') + dualPairing (bdlWeldedLZ k) e' =
-        psiZ k (syndrome (dualCode (bdlWeldedCode k)) e) + dualPairing (bdlWeldedLZ k) e :=
+      psiZ K k (syndrome (dualCode (bdlWeldedCode k)) e') + dualPairing (bdlWeldedLZ k) e' =
+        psiZ K k (syndrome (dualCode (bdlWeldedCode k)) e) + dualPairing (bdlWeldedLZ k) e :=
   ⟨_, fun k => exists_base_castZ k (bdlIteratedBundled_eq (k + 1))⟩
 
 end SharedBath

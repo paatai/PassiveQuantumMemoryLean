@@ -7,6 +7,11 @@ open SharedBath
 #check @uniform_storage
 #print axioms uniform_storage
 
+#print axioms uniform_storage_of_cleaners
+#print axioms cylinderRule_valid
+#print axioms starRule_valid
+#print axioms existsUnique_isCylinderBase
+#print axioms existsUnique_isStarBase
 #print axioms exists_logicalFactorization
 #print axioms LogicalFactorization.exists_check
 #print axioms gibbs_posSemidef

@@ -92,14 +92,6 @@ theorem pauliSign_add_left {k : ℕ} (g g' h : PauliChain k) :
     ring
   rw [pauliSign, hsum, sign_add, pauliSign, pauliSign]
 
-/-- The commutation sign is symmetric. -/
-theorem pauliSign_comm {k : ℕ} (g h : PauliChain k) : pauliSign g h = pauliSign h g := by
-  have hsum : (∑ p, g.1 p * h.2 p + ∑ p, g.2 p * h.1 p) =
-      ∑ p, h.1 p * g.2 p + ∑ p, h.2 p * g.1 p := by
-    rw [add_comm]
-    simp only [mul_comm]
-  rw [pauliSign, hsum, pauliSign]
-
 /-- The commutation sign is `1` or `-1`. -/
 theorem pauliSign_eq (k : ℕ) (g h : PauliChain k) : pauliSign g h = 1 ∨ pauliSign g h = -1 := by
   rw [pauliSign]

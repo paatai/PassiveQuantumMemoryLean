@@ -132,12 +132,6 @@ theorem D_mul_D (v : Finset I) : M.D v * M.D v = M.D v := by
   funext s
   split_ifs <;> simp
 
-theorem D_conjTranspose (v : Finset I) : (M.D v)ᴴ = M.D v := by
-  rw [D_eq, fn_conjTranspose]
-  congr 1
-  funext s
-  split_ifs <;> simp
-
 theorem norm_D_le (v : Finset I) : ‖M.D v‖ ≤ 1 := by
   rw [D_eq]
   exact norm_fn_le M zero_le_one fun s => by split_ifs <;> simp

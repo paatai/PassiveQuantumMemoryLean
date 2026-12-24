@@ -206,7 +206,7 @@ theorem parity_good {B : BundledCSSCode3D} (h_inv : HasBDLConeInvariants B) {T :
 
 open Classical in
 /-- A cleaned step replaces the constant `W` by any `W'` with `16 * W + 297 ≤ 27 * W'`. -/
-theorem cleaned_good {B : BundledCSSCode3D} (h_inv : HasBDLConeInvariants B)
+theorem cleaned_good [K : LocalCleaners] {B : BundledCSSCode3D} (h_inv : HasBDLConeInvariants B)
     {T : Tower (dualBundled B)} {W W' : ℕ} (hT : T.Good W) (hW : 16 * W + 11 * 27 ≤ 27 * W') :
     (Tower.cleaned T).Good W' := by
   have hstep := TowerStep.isStep_cleaned (bdlPerturbedOfBundled B) bdlSubdivPred h_inv.1.2
@@ -221,7 +221,7 @@ theorem cleaned_good {B : BundledCSSCode3D} (h_inv : HasBDLConeInvariants B)
 /-! ## The induction over the scales -/
 
 /-- The tower over the `X`-checks after `n` rounds is good with the constant `43`. -/
-theorem towerX_good (n : ℕ) : (towerX n).Good 43 := by
+theorem towerX_good [K : LocalCleaners] (n : ℕ) : (towerX n).Good 43 := by
   induction n with
   | zero => exact mono (base_good _ card_bdlIterated0_le_32.1) (by norm_num)
   | succ n ih =>
@@ -231,7 +231,7 @@ theorem towerX_good (n : ℕ) : (towerX n).Good 43 := by
       (parity_good h_inv ih) (by norm_num)
 
 /-- The tower over the `Z`-checks after `n` rounds is good with the constant `54`. -/
-theorem towerZ_good (n : ℕ) : (towerZ n).Good 54 := by
+theorem towerZ_good [K : LocalCleaners] (n : ℕ) : (towerZ n).Good 54 := by
   induction n with
   | zero => exact mono (base_good _ card_bdlIterated0_le_32.2) (by norm_num)
   | succ n ih =>
@@ -255,11 +255,11 @@ theorem castZ_good {B₁ B₂ : BundledCSSCode3D} (h : B₁ = B₂) {T : Tower (
 end TowerGood
 
 /-- The tower over the `X`-checks of the memory is good. -/
-theorem memoryTowerX_good (k : ℕ) : (memoryTowerX k).Good 54 :=
+theorem memoryTowerX_good [K : LocalCleaners] (k : ℕ) : (memoryTowerX k).Good 54 :=
   TowerGood.mono (TowerGood.castX_good _ (TowerGood.towerX_good (k + 1))) (by norm_num)
 
 /-- The tower over the `Z`-checks of the memory is good. -/
-theorem memoryTowerZ_good (k : ℕ) : (memoryTowerZ k).Good 54 :=
+theorem memoryTowerZ_good [K : LocalCleaners] (k : ℕ) : (memoryTowerZ k).Good 54 :=
   TowerGood.castZ_good _ (TowerGood.towerZ_good (k + 1))
 
 end SharedBath

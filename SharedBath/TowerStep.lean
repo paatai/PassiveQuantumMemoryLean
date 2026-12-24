@@ -186,7 +186,7 @@ private theorem closed_dual {pcode : CSSCode3D Q M_Z M_X} {M : ℕ}
 open Classical in
 /-- The cleaned step. The coarse syndrome is what the two-stage cleaner leaves, and it has at most
 `16/27` times as many violated checks as the fine syndrome. -/
-theorem isStep_cleaned (pcode : CSSCode3D Q M_Z M_X) (M : ℕ)
+theorem isStep_cleaned [K : LocalCleaners] (pcode : CSSCode3D Q M_Z M_X) (M : ℕ)
     (hov : ∀ (x' : M_X) (z' : M_Z),
       (Finset.univ.filter fun q' : Q =>
         pcode.checkX x' q' ≠ 0 ∧ pcode.checkZ z' q' ≠ 0).card ≤ 2)

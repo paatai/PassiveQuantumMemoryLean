@@ -1,4 +1,4 @@
-import Proofs.HierarchicalClusterDecoder.DecodedLogicalCommutation
+import SharedBath.CleanerLocal
 
 /-!
 # Locality of the maps in one welding step
@@ -199,7 +199,8 @@ lemma liftCylinderLX_local (hD : HasCoarseEdgeBound pcode D) {x0 : Point3D} {r :
 /-! ### The two-stage cleaner -/
 
 /-- The first stage of the cleaner is local, with an increase of the radius by `4 D`. -/
-lemma cleanStage1X_local (hD : HasCoarseEdgeBound pcode D) {x0 : Point3D} {r : ℝ} (hr : 0 ≤ r)
+lemma cleanStage1X_local [K : LocalCleaners] (hD : HasCoarseEdgeBound pcode D) {x0 : Point3D}
+    {r : ℝ} (hr : 0 ≤ r)
     {S S' : BDLStepXMZ pcode M → ZMod 2}
     (hS : ∀ m, S m ≠ S' m → (bdlCylinderStepX pcode M).posZ m ∈ ball3D x0 r)
     {q : BDLStepXQ pcode M} (hq : cleanStage1X pcode M S q ≠ cleanStage1X pcode M S' q) :
@@ -242,7 +243,8 @@ lemma cleanStage1X_local (hD : HasCoarseEdgeBound pcode D) {x0 : Point3D} {r : �
   · exact absurd hown (by simp [stepXMZOwnerTanner, inVZ, inVX])
 
 /-- The second stage of the cleaner is local, with an increase of the radius by `2 D`. -/
-lemma cleanStage2Q_local (hD : HasCoarseEdgeBound pcode D) {x0 : Point3D} {r : ℝ} (hr : 0 ≤ r)
+lemma cleanStage2Q_local [K : LocalCleaners] (hD : HasCoarseEdgeBound pcode D) {x0 : Point3D}
+    {r : ℝ} (hr : 0 ≤ r)
     {S S' : BDLStepXMZ pcode M → ZMod 2}
     (hS : ∀ m, S m ≠ S' m → (bdlCylinderStepX pcode M).posZ m ∈ ball3D x0 r)
     {q : BDLStepXQ pcode M} (hq : cleanStage2Q pcode M S q ≠ cleanStage2Q pcode M S' q) :
@@ -287,7 +289,8 @@ lemma cleanStage2Q_local (hD : HasCoarseEdgeBound pcode D) {x0 : Point3D} {r : �
 /-- The two-stage cleaner is local: if two syndromes differ only in a ball of radius `r`, then the
 cleaning chains differ only in the ball of radius `r + d + 6 D`. Here `d` bounds the distance
 between a fine check and its qubits. -/
-lemma cleanTwoStageRX_local (hD : HasCoarseEdgeBound pcode D) {d : ℝ} (hd : 0 ≤ d)
+lemma cleanTwoStageRX_local [K : LocalCleaners] (hD : HasCoarseEdgeBound pcode D) {d : ℝ}
+    (hd : 0 ≤ d)
     (hZ : ∀ m q, (bdlCylinderStepX pcode M).checkZ m q ≠ 0 →
       distSq3D ((bdlCylinderStepX pcode M).posQ q) ((bdlCylinderStepX pcode M).posZ m) ≤ d ^ 2)
     {x0 : Point3D} {r : ℝ} (hr : 0 ≤ r) {S S' : BDLStepXMZ pcode M → ZMod 2}

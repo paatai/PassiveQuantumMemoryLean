@@ -38,9 +38,10 @@ structure Coupling (k : ℕ) (b ι : Type) [Fintype b] [DecidableEq b] [Fintype 
   /-- The local perturbations. -/
   V : ι → Matrix (Spins k × b) (Spins k × b) ℂ
   V_hermitian : ∀ i, (V i).IsHermitian
-  /-- The smallest corner of the cube assigned to `V i`. -/
+  /-- The smallest corner of the cube assigned to `V i`, a site of the lattice. -/
   corner : ι → Site k
-  /-- The side of the cube assigned to `V i`. -/
+  /-- The side of the cube assigned to `V i`, counted in sites. The cube is cut off at the boundary
+  of the lattice. -/
   side : ι → ℕ
   one_le_side : ∀ i, 1 ≤ side i
   side_le : ∀ i, side i ≤ R

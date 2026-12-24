@@ -99,15 +99,17 @@ theorem flipSet_eq_of_syndrome_eq {k : ℕ} {g h : PauliChain k}
 def pinChain {k : ℕ} (s : Finset (Check k)) : Chain k := fun p => if Sum.inl p ∈ s then 1 else 0
 
 /-- The recovery chain of the hierarchy of the `X`-checks. -/
-def recoverX (k : ℕ) (S : BDLWeldedCheckX k → ZMod 2) : BDLWeldedQubit k → ZMod 2 :=
+def recoverX [K : LocalCleaners] (k : ℕ) (S : BDLWeldedCheckX k → ZMod 2) :
+    BDLWeldedQubit k → ZMod 2 :=
   (memoryTowerX k).recover S
 
 /-- The recovery chain of the hierarchy of the `Z`-checks. -/
-def recoverZ (k : ℕ) (S : BDLWeldedCheckZ k → ZMod 2) : BDLWeldedQubit k → ZMod 2 :=
+def recoverZ [K : LocalCleaners] (k : ℕ) (S : BDLWeldedCheckZ k → ZMod 2) :
+    BDLWeldedQubit k → ZMod 2 :=
   (memoryTowerZ k).recover S
 
 /-- The recovery Pauli operator of a syndrome. -/
-def recovery (k : ℕ) (s : Finset (Check k)) : PauliChain k :=
+def recovery [K : LocalCleaners] (k : ℕ) (s : Finset (Check k)) : PauliChain k :=
   (bdlPushChain k (recoverX k (bdlPullSynX k (boolSyndrome s))),
     bdlPushChain k (recoverZ k (bdlPullSynZ k (boolSyndrome s))) + pinChain s)
 
@@ -121,7 +123,7 @@ theorem pullChain_pinChain {k : ℕ} (g : PauliChain k) :
   exact Bool.noConfusion this
 
 /-- The recovery operator of a realizable syndrome violates exactly the checks in the syndrome. -/
-theorem flipSet_recovery {k : ℕ}
+theorem flipSet_recovery [K : LocalCleaners] {k : ℕ}
     (hX : ∀ e, syndrome (bdlWeldedCode k) (recoverX k (syndrome (bdlWeldedCode k) e)) =
       syndrome (bdlWeldedCode k) e)
     (hZ : ∀ e, syndrome (dualCode (bdlWeldedCode k))
@@ -226,7 +228,8 @@ theorem boxDist_le_of_pushChain_ne {k ρ : ℕ} {x : Site k} {c c' : BDLWeldedQu
 
 /-- The product of the recovery operators before and after a local change `c`, and `c` itself, is
 supported near `c` when the two recovery chains change only near `c`. -/
-theorem boxDist_le_of_loop_ne_zero {k R ρ : ℕ} {x : Site k} {c : PauliChain k} {r : ℝ}
+theorem boxDist_le_of_loop_ne_zero [K : LocalCleaners] {k R ρ : ℕ} {x : Site k} {c : PauliChain k}
+    {r : ℝ}
     (hc : ∀ p, c.1 p ≠ 0 ∨ c.2 p ≠ 0 → p.1 ∈ boxCube x R) (hR : R ≤ ρ) (hr : |r| ≤ ρ)
     (g : PauliChain k)
     (hX : ∀ q, recoverX k (syndrome (bdlWeldedCode k) (bdlPullChain k (g + c).1)) q ≠

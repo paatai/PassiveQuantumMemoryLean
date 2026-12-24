@@ -202,21 +202,23 @@ theorem ofReal_sign (a : ZMod 2) : ((if a = 0 then 1 else -1 : ℝ) : ℂ) = sig
 /-! ## The decoded observables of the memory -/
 
 /-- The observable `Xdec` is an instance of the general construction `decL`. -/
-theorem Xdec_eq_decL (k : ℕ) :
-    Xdec k = decL (bdlInhomogeneousSystem k) (weylPauliX (bdlPushChain k (bdlWeldedLX k)))
-      fun s => psiX k (bdlPullSynX k s) := rfl
+theorem Xdec_eq_decL (K : LocalCleaners) (k : ℕ) :
+    Xdec K k = decL (bdlInhomogeneousSystem k) (weylPauliX (bdlPushChain k (bdlWeldedLX k)))
+      fun s => psiX K k (bdlPullSynX k s) := rfl
 
 /-- The observable `Zdec` is an instance of the general construction `decL`. -/
-theorem Zdec_eq_decL (k : ℕ) :
-    Zdec k = decL (bdlInhomogeneousSystem k) (weylPauliZ (bdlPushChain k (bdlWeldedLZ k)))
-      fun s => psiZ k (bdlPullSynZ k s) := rfl
+theorem Zdec_eq_decL (K : LocalCleaners) (k : ℕ) :
+    Zdec K k = decL (bdlInhomogeneousSystem k) (weylPauliZ (bdlPushChain k (bdlWeldedLZ k)))
+      fun s => psiZ K k (bdlPullSynZ k s) := rfl
 
 /-- The observable `Xdec` commutes with all checks. -/
-theorem Xdec_mul_Q (k : ℕ) (j : Check k) : Xdec k * Q k j = Q k j * Xdec k :=
+theorem Xdec_mul_Q (K : LocalCleaners) (k : ℕ) (j : Check k) :
+    Xdec K k * Q k j = Q k j * Xdec K k :=
   decL_mul_checkProj _ (weylPauliX_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLX k)) _ j
 
 /-- The observable `Zdec` commutes with all checks. -/
-theorem Zdec_mul_Q (k : ℕ) (j : Check k) : Zdec k * Q k j = Q k j * Zdec k :=
+theorem Zdec_mul_Q (K : LocalCleaners) (k : ℕ) (j : Check k) :
+    Zdec K k * Q k j = Q k j * Zdec K k :=
   decL_mul_checkProj _ (weylPauliZ_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLZ k)) _ j
 
 end DecodedObservables
@@ -227,8 +229,8 @@ open DecodedObservables
 
 /-- The observable `Xdec` is the bare logical operator `X̄`, multiplied by the sign of the decoder
 for each set of violated checks. -/
-theorem Xdec_eq_sum (k : ℕ) :
-    Xdec k = pauli (logicalX k) *
+theorem Xdec_eq_sum (K : LocalCleaners) (k : ℕ) :
+    Xdec K k = pauli (logicalX k) *
       ∑ s : Finset (Check k), (signX k s : ℂ) • Psyn k (boolSyndrome s) := by
   have h1 : pauli (logicalX k) = Xbar k := matL_weylPauliX_mul_zero _
   rw [h1, Xdec, sum_bool_eq_sum_finset]
@@ -236,47 +238,49 @@ theorem Xdec_eq_sum (k : ℕ) :
 
 /-- The observable `Zdec` is the bare logical operator `Z̄`, multiplied by the sign of the decoder
 for each set of violated checks. -/
-theorem Zdec_eq_sum (k : ℕ) :
-    Zdec k = pauli (logicalZ k) *
+theorem Zdec_eq_sum (K : LocalCleaners) (k : ℕ) :
+    Zdec K k = pauli (logicalZ k) *
       ∑ s : Finset (Check k), (signZ k s : ℂ) • Psyn k (boolSyndrome s) := by
   have h1 : pauli (logicalZ k) = Zbar k := matL_weylPauliX_zero_mul _
   rw [h1, Zdec, sum_bool_eq_sum_finset]
   exact congrArg _ (Finset.sum_congr rfl fun s _ => congrArg (· • _) (ofReal_sign _).symm)
 
 /-- The observable `Xdec` is Hermitian. -/
-theorem Xdec_isHermitian (k : ℕ) : (Xdec k).IsHermitian :=
+theorem Xdec_isHermitian (K : LocalCleaners) (k : ℕ) : (Xdec K k).IsHermitian :=
   decL_isHermitian _ (weylPauliX_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLX k))
     (weylPauliX_isSelfAdjoint _) _
 
 /-- The observable `Zdec` is Hermitian. -/
-theorem Zdec_isHermitian (k : ℕ) : (Zdec k).IsHermitian :=
+theorem Zdec_isHermitian (K : LocalCleaners) (k : ℕ) : (Zdec K k).IsHermitian :=
   decL_isHermitian _ (weylPauliZ_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLZ k))
     (weylPauliZ_isSelfAdjoint _) _
 
 /-- The observable `Xdec` has square `1`. -/
-theorem Xdec_mul_self (k : ℕ) : Xdec k * Xdec k = 1 :=
+theorem Xdec_mul_self (K : LocalCleaners) (k : ℕ) : Xdec K k * Xdec K k = 1 :=
   decL_mul_self _ (weylPauliX_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLX k))
     (weylPauliX_sq_eq_one _) _
 
 /-- The observable `Zdec` has square `1`. -/
-theorem Zdec_mul_self (k : ℕ) : Zdec k * Zdec k = 1 :=
+theorem Zdec_mul_self (K : LocalCleaners) (k : ℕ) : Zdec K k * Zdec K k = 1 :=
   decL_mul_self _ (weylPauliZ_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLZ k))
     (weylPauliZ_sq_eq_one _) _
 
 /-- The two decoded observables anticommute. -/
-theorem Xdec_mul_Zdec (k : ℕ) : Xdec k * Zdec k = -(Zdec k * Xdec k) :=
+theorem Xdec_mul_Zdec (K : LocalCleaners) (k : ℕ) : Xdec K k * Zdec K k = -(Zdec K k * Xdec K k) :=
   decL_anticommute _ (weylPauliX_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLX k))
     (weylPauliZ_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLZ k))
     ((sum_bdlPushChain_mul_bdlPushChain_eq_dualPairing k _ _).trans
       (dualPairing_bdlWeldedLZ_bdlWeldedLX k)) _ _
 
 /-- The observable `Xdec` commutes with the projection onto each syndrome. -/
-theorem Xdec_mul_Psyn (k : ℕ) (s : Syndrome k) : Xdec k * Psyn k s = Psyn k s * Xdec k :=
+theorem Xdec_mul_Psyn (K : LocalCleaners) (k : ℕ) (s : Syndrome k) :
+    Xdec K k * Psyn k s = Psyn k s * Xdec K k :=
   decL_mul_syndromeProjector _
     (weylPauliX_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLX k)) _ s
 
 /-- The observable `Zdec` commutes with the projection onto each syndrome. -/
-theorem Zdec_mul_Psyn (k : ℕ) (s : Syndrome k) : Zdec k * Psyn k s = Psyn k s * Zdec k :=
+theorem Zdec_mul_Psyn (K : LocalCleaners) (k : ℕ) (s : Syndrome k) :
+    Zdec K k * Psyn k s = Psyn k s * Zdec K k :=
   decL_mul_syndromeProjector _
     (weylPauliZ_bdlPushChain_commute_checkProj k _ (syndrome_bdlWeldedLZ k)) _ s
 
@@ -284,21 +288,21 @@ theorem Zdec_mul_Psyn (k : ℕ) (s : Syndrome k) : Zdec k * Psyn k s = Psyn k s 
 
 /-- The spin space has a factorization `ℂ² ⊗ G` in which the decoded observables are the Pauli
 matrices of the first factor. -/
-theorem exists_logicalFactorization (k : ℕ) :
-    ∃ (G : Type) (_ : Fintype G) (_ : DecidableEq G), Nonempty (LogicalFactorization k G) := by
-  obtain ⟨G, hG, hG', W, h1, h2, h3, h4⟩ := AnticommutingPair.exists_unitary (Xdec_isHermitian k)
-    (Zdec_isHermitian k) (Xdec_mul_self k) (Zdec_mul_self k) (Xdec_mul_Zdec k)
+theorem exists_logicalFactorization (K : LocalCleaners) (k : ℕ) :
+    ∃ (G : Type) (_ : Fintype G) (_ : DecidableEq G), Nonempty (LogicalFactorization K k G) := by
+  obtain ⟨G, hG, hG', W, h1, h2, h3, h4⟩ := AnticommutingPair.exists_unitary (Xdec_isHermitian K k)
+    (Zdec_isHermitian K k) (Xdec_mul_self K k) (Zdec_mul_self K k) (Xdec_mul_Zdec K k)
   exact ⟨G, hG, hG', ⟨⟨W, h1, h2, h3, h4⟩⟩⟩
 
 /-- In each factorization `ℂ² ⊗ G` in which the decoded observables are the Pauli matrices of the
 first factor, all checks act on `G` only. -/
-theorem LogicalFactorization.exists_check {k : ℕ} {G : Type} [Fintype G] [DecidableEq G]
-    (fac : LogicalFactorization k G) (j : Check k) :
+theorem LogicalFactorization.exists_check {K : LocalCleaners} {k : ℕ} {G : Type} [Fintype G]
+    [DecidableEq G] (fac : LogicalFactorization K k G) (j : Check k) :
     ∃ q : Matrix G G ℂ, fac.Wᴴ * Q k j * fac.W = (1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ q := by
   apply AnticommutingPair.exists_eq_one_kronecker
   · rw [← fac.Zdec_eq]
-    exact AnticommutingPair.conj_mul_conj_comm fac.coisometry (Zdec_mul_Q k j).symm
+    exact AnticommutingPair.conj_mul_conj_comm fac.coisometry (Zdec_mul_Q K k j).symm
   · rw [← fac.Xdec_eq]
-    exact AnticommutingPair.conj_mul_conj_comm fac.coisometry (Xdec_mul_Q k j).symm
+    exact AnticommutingPair.conj_mul_conj_comm fac.coisometry (Xdec_mul_Q K k j).symm
 
 end SharedBath

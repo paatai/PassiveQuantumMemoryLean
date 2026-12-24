@@ -144,7 +144,7 @@ open SharedBath.RareEvent
 
 open Classical in
 /-- The probability that the vertex `v` is violated after a shift of the syndrome by `m`. -/
-theorem sum_active_X_le {k : ℕ} {μ : Finset (Check k) → ℝ}
+theorem sum_active_X_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ}
     (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) (v : (memoryTowerX k).V) :
     ∑ s with v ∈ (memoryTowerX k).act (bdlPullSynX k (boolSyndrome (s ∆ m))), μ s ≤
@@ -167,7 +167,7 @@ theorem sum_active_X_le {k : ℕ} {μ : Finset (Check k) → ℝ}
 
 open Classical in
 /-- The probability that the vertex `v` is violated after a shift of the syndrome by `m`. -/
-theorem sum_active_Z_le {k : ℕ} {μ : Finset (Check k) → ℝ}
+theorem sum_active_Z_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ}
     (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) (v : (memoryTowerZ k).V) :
     ∑ s with v ∈ (memoryTowerZ k).act (bdlPullSynZ k (boolSyndrome (s ∆ m))), μ s ≤
@@ -265,13 +265,13 @@ lemma sign_mul_sign_of_eq {a a' b c : ZMod 2} (h : a' + (b + c) = a + b) :
 
 /-- If no vertex of the base set `B` is violated, neither before nor after a local change of the
 syndrome, then the product of the signs `signX` is the commutation sign with the logical `X`. -/
-lemma signX_mul_signX {k R : ℕ} (hk : R + 2 ≤ k) {B : Finset (memoryTowerX k).V}
+lemma signX_mul_signX [K : LocalCleaners] {k R : ℕ} (hk : R + 2 ≤ k) {B : Finset (memoryTowerX k).V}
     (hB : ∀ (x0 : Point3D) (e e' : BDLWeldedQubit k → ZMod 2),
       (∀ q, e q ≠ e' q → (bdlWeldedCode k).posQ q ∈ ball3D x0 ((bdlLambda : ℝ) ^ (2 * k))) →
       Disjoint B ((memoryTowerX k).act (syndrome (bdlWeldedCode k) e)) →
       Disjoint B ((memoryTowerX k).act (syndrome (bdlWeldedCode k) e')) →
-      psiX k (syndrome (bdlWeldedCode k) e') + dualPairing (bdlWeldedLX k) e' =
-        psiX k (syndrome (bdlWeldedCode k) e) + dualPairing (bdlWeldedLX k) e)
+      psiX K k (syndrome (bdlWeldedCode k) e') + dualPairing (bdlWeldedLX k) e' =
+        psiX K k (syndrome (bdlWeldedCode k) e) + dualPairing (bdlWeldedLX k) e)
     {x : Site k} {g : PauliChain k} (hg : ∀ p, g.1 p ≠ 0 ∨ g.2 p ≠ 0 → p.1 ∈ boxCube x R)
     {s : Finset (Check k)} (hs : Realizable (flipSet k) s)
     (h1 : Disjoint B ((memoryTowerX k).act (bdlPullSynX k (boolSyndrome s))))
@@ -294,13 +294,13 @@ lemma signX_mul_signX {k R : ℕ} (hk : R + 2 ≤ k) {B : Finset (memoryTowerX k
 
 /-- If no vertex of the base set `B` is violated, neither before nor after a local change of the
 syndrome, then the product of the signs `signZ` is the commutation sign with the logical `Z`. -/
-lemma signZ_mul_signZ {k R : ℕ} (hk : R + 2 ≤ k) {B : Finset (memoryTowerZ k).V}
+lemma signZ_mul_signZ [K : LocalCleaners] {k R : ℕ} (hk : R + 2 ≤ k) {B : Finset (memoryTowerZ k).V}
     (hB : ∀ (x0 : Point3D) (e e' : BDLWeldedQubit k → ZMod 2),
       (∀ q, e q ≠ e' q → (bdlWeldedCode k).posQ q ∈ ball3D x0 ((bdlLambda : ℝ) ^ (2 * k))) →
       Disjoint B ((memoryTowerZ k).act (syndrome (dualCode (bdlWeldedCode k)) e)) →
       Disjoint B ((memoryTowerZ k).act (syndrome (dualCode (bdlWeldedCode k)) e')) →
-      psiZ k (syndrome (dualCode (bdlWeldedCode k)) e') + dualPairing (bdlWeldedLZ k) e' =
-        psiZ k (syndrome (dualCode (bdlWeldedCode k)) e) + dualPairing (bdlWeldedLZ k) e)
+      psiZ K k (syndrome (dualCode (bdlWeldedCode k)) e') + dualPairing (bdlWeldedLZ k) e' =
+        psiZ K k (syndrome (dualCode (bdlWeldedCode k)) e) + dualPairing (bdlWeldedLZ k) e)
     {x : Site k} {g : PauliChain k} (hg : ∀ p, g.1 p ≠ 0 ∨ g.2 p ≠ 0 → p.1 ∈ boxCube x R)
     {s : Finset (Check k)} (hs : Realizable (flipSet k) s)
     (h1 : Disjoint B ((memoryTowerZ k).act (bdlPullSynZ k (boolSyndrome s))))
@@ -325,14 +325,15 @@ lemma signZ_mul_signZ {k R : ℕ} (hk : R + 2 ≤ k) {B : Finset (memoryTowerZ k
 
 open Classical in
 /-- The syndromes for which a vertex of `BX` or of `BZ` is violated. -/
-def badSet (k : ℕ) (BX : Finset (memoryTowerX k).V) (BZ : Finset (memoryTowerZ k).V) :
+def badSet [K : LocalCleaners] (k : ℕ) (BX : Finset (memoryTowerX k).V)
+    (BZ : Finset (memoryTowerZ k).V) :
     Finset (Finset (Check k)) :=
   Finset.univ.filter fun s =>
     (∃ v ∈ BX, v ∈ (memoryTowerX k).act (bdlPullSynX k (boolSyndrome s))) ∨
       ∃ v ∈ BZ, v ∈ (memoryTowerZ k).act (bdlPullSynZ k (boolSyndrome s))
 
 /-- If a syndrome is not bad, then no vertex of `BX` and no vertex of `BZ` is violated. -/
-lemma disjoint_of_notMem_badSet {k : ℕ} {BX : Finset (memoryTowerX k).V}
+lemma disjoint_of_notMem_badSet [K : LocalCleaners] {k : ℕ} {BX : Finset (memoryTowerX k).V}
     {BZ : Finset (memoryTowerZ k).V} {s : Finset (Check k)} (hs : s ∉ badSet k BX BZ) :
     Disjoint BX ((memoryTowerX k).act (bdlPullSynX k (boolSyndrome s))) ∧
       Disjoint BZ ((memoryTowerZ k).act (bdlPullSynZ k (boolSyndrome s))) := by
@@ -352,7 +353,7 @@ lemma exp_mul_exp_gen_le {k n c h : ℕ} (hn : k ≤ n) (hc : c ≤ h) :
 
 open Classical in
 /-- The probability that the syndrome is bad after a shift by a realizable set `m`. -/
-lemma sum_mem_badSet_le {k : ℕ} {μ : Finset (Check k) → ℝ}
+lemma sum_mem_badSet_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ}
     (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) {h : ℕ} (hmh : m.card ≤ h) {BX : Finset (memoryTowerX k).V}
     {BZ : Finset (memoryTowerZ k).V} (hX : ∀ v ∈ BX, k ≤ (memoryTowerX k).gen v)
@@ -378,7 +379,7 @@ open Classical in
 /-- For operators supported in a cube of side `R`, the signs of the decoder change by the
 commutation sign with the logical operators, except on a set of syndromes whose probability is at
 most `C exp (-22 w)` for every admissible weight, also after the change of the syndrome. -/
-theorem exists_rare_event (R : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∃ k₁ : ℕ, ∀ k, k₁ ≤ k →
+theorem exists_rare_event [K : LocalCleaners] (R : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∃ k₁ : ℕ, ∀ k, k₁ ≤ k →
     ∃ Bad : Finset (Finset (Check k)),
       ∀ (x : Site k) (g : PauliChain k),
         (∀ p, g.1 p ≠ 0 ∨ g.2 p ≠ 0 → p.1 ∈ boxCube x R) →
