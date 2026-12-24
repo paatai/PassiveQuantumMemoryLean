@@ -17,8 +17,8 @@ This file fixes the objects of Section 2 of the note that do not involve the bat
   qubit.
 
 The welded code, its placement on the lattice, the two bare logical chains and the recursive parity
-rules are those of Hayden's formalization of the zero-temperature memory. They are used here through
-their definitions, not through existential statements.
+rules are those of Hayden's formalization of the memory. They are used here through their
+definitions, not through existential statements.
 
 Everything is written with matrices indexed by spin configurations. `mat` turns an operator on the
 many-body Hilbert space into its matrix in the computational basis.
