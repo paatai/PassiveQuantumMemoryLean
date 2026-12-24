@@ -6,10 +6,10 @@ import SharedBath.Lattice
 # Pauli operators and syndromes, and the pins of a free site
 
 A Pauli operator moves the syndrome `s` to `s ∆ flipSet k g` (`pauli_mul_Psyn`). A site that carries
-no qubit of the code is called free. All its slots carry a pin, the check `Z`. Hence the Pauli matrix
-`Z` on a slot of a free site commutes with all checks, and it acts on the states with the syndrome `s`
-as the sign that `s` assigns to this pin (`pauli_pinChain_mul_Psyn`). The Pauli matrix `X` on such a
-slot flips exactly this pin (`flipSet_singleSlotChain`).
+no qubit of the code is called free. All its slots carry a pin, the check `Z`. Hence the Pauli
+matrix `Z` on a slot of a free site commutes with all checks, and it acts on the states with the
+syndrome `s` as the sign that `s` assigns to this pin (`pauli_pinChain_mul_Psyn`). The Pauli matrix
+`X` on such a slot flips exactly this pin (`flipSet_singleSlotChain`).
 -/
 
 noncomputable section
@@ -25,8 +25,8 @@ variable {k : ℕ}
 /-- A Pauli operator flips the checks in its flip set. -/
 theorem pauli_mul_Psyn (g : PauliChain k) (s : Finset (Check k)) :
     pauli g * Psyn k (boolSyndrome s) = Psyn k (boolSyndrome (s ∆ flipSet k g)) * pauli g := by
-  have h := mul_proj (b := Unit) (bdlLocalDescriptor_validDescriptorField k) (W := U Unit g) (g := g)
-    (fun h => U_mul_U g h) s
+  have h := mul_proj (b := Unit) (bdlLocalDescriptor_validDescriptorField k) (W := U Unit g)
+    (g := g) (fun h => U_mul_U g h) s
   have hU : U Unit g = pauli g ⊗ₖ (1 : Matrix Unit Unit ℂ) := ampl_pauliOp g
   have hP : ∀ t : Finset (Check k),
       proj (staticCSSSystem (bdlLocalDescriptor k) (bdlLocalDescriptor_validDescriptorField k))
@@ -53,18 +53,6 @@ theorem pauli_zero : pauli (0 : PauliChain k) = 1 := by
   rw [pauli, Prod.snd_zero, Prod.fst_zero, weylPauliX_zero, weylPauliZ_zero]
   unfold mat
   rw [map_one, one_mul]
-
-/-- Two Pauli operators commute up to a sign. -/
-theorem exists_pauli_mul_comm (g h : PauliChain k) :
-    ∃ θ : ℂ, (θ = 1 ∨ θ = -1) ∧ pauli g * pauli h = θ • (pauli h * pauli g) := by
-  refine ⟨sign g h, sign_eq_one_or g h, ?_⟩
-  have h1 := U_mul_U (b := Unit) g h
-  have hU : ∀ g : PauliChain k, U Unit g = pauli g ⊗ₖ (1 : Matrix Unit Unit ℂ) := ampl_pauliOp
-  rw [hU, hU, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, one_mul,
-    ← Matrix.smul_kronecker] at h1
-  ext x y
-  have h2 := congrFun (congrFun h1 (x, ())) (y, ())
-  simpa [Matrix.kroneckerMap_apply] using h2
 
 /-- Pauli operators are unitary. -/
 theorem pauli_conjTranspose_mul_self (g : PauliChain k) : (pauli g)ᴴ * pauli g = 1 := by
