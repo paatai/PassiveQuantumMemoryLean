@@ -164,7 +164,8 @@ theorem sum_near_X_le [K : LocalCleaners] {k n C₀ h : ℕ} {μ : Finset (Check
       C₀ * (Real.exp (1500 * h) * decay n) := by
   have hd := decay_nonneg n
   refine sum_not_disjoint_le hμ.nonneg (by positivity) hcard fun v hv =>
-    (sum_active_X_le (T := 750) (r := 22) (by norm_num) (by norm_num) (by norm_num) hμ hm v).trans ?_
+    (sum_active_X_le (T := 750) (r := 22) (by norm_num) (by norm_num) (by norm_num)
+      hμ hm v).trans ?_
   have := exp_gen_le_decay (hgen v hv)
   have h1 : (m.card : ℝ) ≤ h := by exact_mod_cast hmh
   have h2 : Real.exp (2 * 750 * m.card) ≤ Real.exp (1500 * h) :=
@@ -182,7 +183,8 @@ theorem sum_near_Z_le [K : LocalCleaners] {k n C₀ h : ℕ} {μ : Finset (Check
       C₀ * (Real.exp (1500 * h) * decay n) := by
   have hd := decay_nonneg n
   refine sum_not_disjoint_le hμ.nonneg (by positivity) hcard fun v hv =>
-    (sum_active_Z_le (T := 750) (r := 22) (by norm_num) (by norm_num) (by norm_num) hμ hm v).trans ?_
+    (sum_active_Z_le (T := 750) (r := 22) (by norm_num) (by norm_num) (by norm_num)
+      hμ hm v).trans ?_
   have := exp_gen_le_decay (hgen v hv)
   have h1 : (m.card : ℝ) ≤ h := by exact_mod_cast hmh
   have h2 : Real.exp (2 * 750 * m.card) ≤ Real.exp (1500 * h) :=

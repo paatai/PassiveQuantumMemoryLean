@@ -66,7 +66,8 @@ lemma nonempty_diamondSet {m : Type} [Fintype m] [DecidableEq m]
 
 /-- To bound the diamond norm it is enough to bound all ampliations. -/
 lemma diamondNorm_le {m : Type} [Fintype m] [DecidableEq m]
-    {Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ} {C : ℝ} (hC : 0 ≤ C) (h : ∀ (n : ℕ) (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ),
+    {Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ} {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ (n : ℕ) (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ),
       traceNorm (ampliation Φ n X) ≤ C * traceNorm X) : diamondNorm Φ ≤ C := by
   refine csSup_le (nonempty_diamondSet Φ) ?_
   rintro r ⟨n, X, hX, rfl⟩

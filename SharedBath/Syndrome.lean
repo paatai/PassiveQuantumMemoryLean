@@ -51,8 +51,9 @@ structure SyndromeData (I Λ Γ : Type) where
 
 open Classical in
 /-- For every Pauli operator `g` with a nonempty flip set there is a sign function `σ` on syndromes
-and there are numbers `p ℓ` with sum at most `Cstar * |syn g|` such that, for every admissible weight
-and every term `ℓ`, the event `σ (s ∆ mask ℓ) * σ s ≠ sgn g ℓ` has probability at most `p ℓ`. -/
+and there are numbers `p ℓ` with sum at most `Cstar * |syn g|` such that, for every admissible
+weight and every term `ℓ`, the event `σ (s ∆ mask ℓ) * σ s ≠ sgn g ℓ` has probability at most
+`p ℓ`. -/
 def SyndromeData.GaugeBound {I Λ Γ : Type} [Fintype I] [DecidableEq I] [Fintype Λ]
     (S : SyndromeData I Λ Γ) (T θ Cstar : ℝ) : Prop :=
   ∀ g, (S.syn g).Nonempty → ∃ σ : Finset I → ℝ, (∀ s, σ s = 1 ∨ σ s = -1) ∧
