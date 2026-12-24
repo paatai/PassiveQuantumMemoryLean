@@ -5,7 +5,7 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 /-!
 # The memory and its fixed decoder
 
-This file fixes the objects of Section 1 of the note that do not involve the bath:
+This file fixes the objects of Section 2 of the note that do not involve the bath:
 
 * the parameters `L = Λ ^ (2k+4)`, `Λ = 5.4·10²⁴`, `N = L³`, `w = (27/16)^k`;
 * the spin space of the three-layer welded memory at level `m = 2k+2` on the open cubic lattice
