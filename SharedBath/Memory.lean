@@ -111,8 +111,8 @@ on the `Z`-checks, without the pins, and `signScalar a = (-1)^a`. -/
 def Zdec (k : ℕ) : Matrix (Spins k) (Spins k) ℂ :=
   Zbar k * ∑ s : Syndrome k, signScalar (psiZ k (bdlPullSynZ k s)) • Psyn k s
 
-/-- `X_dec = X̄ ∑ s, (-1)^{ψ_m^∨(s_X)} P_s`. Here `s_X = bdlPullSynX k s` is the part of the syndrome
-on the `X`-checks. -/
+/-- `X_dec = X̄ ∑ s, (-1)^{ψ_m^∨(s_X)} P_s`. Here `s_X = bdlPullSynX k s` is the part of the
+syndrome on the `X`-checks. -/
 def Xdec (k : ℕ) : Matrix (Spins k) (Spins k) ℂ :=
   Xbar k * ∑ s : Syndrome k, signScalar (psiX k (bdlPullSynX k s)) • Psyn k s
 

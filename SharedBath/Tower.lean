@@ -10,10 +10,10 @@ syndromes of one type of checks, a welding step acts in one of two ways.
 * In a *cleaned step* the coarse syndrome is what the two-stage cleaner leaves. It has at most
   `16/27` times as many violated checks.
 
-`Tower B` records, for the `X`-checks of a code `B`, the resulting multiscale graph. Its vertices are
-the checks at all levels at or below `B`. A syndrome `S` determines the set `act S` of its violated
-checks at all levels, and a recovery chain `recover S`. For a vertex `v`, `gen v` is the number of
-cleaned steps between the top level and the level of `v`.
+`Tower B` records, for the `X`-checks of a code `B`, the resulting multiscale graph. Its vertices
+are the checks at all levels at or below `B`. A syndrome `S` determines the set `act S` of its
+violated checks at all levels, and a recovery chain `recover S`. For a vertex `v`, `gen v` is the
+number of cleaned steps between the top level and the level of `v`.
 
 The `Z`-checks of `B` are the `X`-checks of `dualBundled B`.
 -/

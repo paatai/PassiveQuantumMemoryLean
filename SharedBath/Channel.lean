@@ -29,9 +29,9 @@ def partialTraceRight {a c : Type} [Fintype c] (M : Matrix (a × c) (a × c) ℂ
 
 /-! ## The channel -/
 
-/-- The channel `τ ↦ Tr_C [U (τ ⊗ Tr_A ρ) U†]` on the qubit `A`, for a space `ℂ^n` that is identified
-with `A ⊗ C` by the unitary `F`. The operators `U` and `ρ` act on `ℂ^n`, so their matrices on
-`A ⊗ C` are `F† U F` and `F† ρ F`. -/
+/-- The channel `τ ↦ Tr_C [U (τ ⊗ Tr_A ρ) U†]` on the qubit `A`, for a space `ℂ^n` that is
+identified with `A ⊗ C` by the unitary `F`. The operators `U` and `ρ` act on `ℂ^n`, so their
+matrices on `A ⊗ C` are `F† U F` and `F† ρ F`. -/
 def swapEvolveRead {n c : Type} [Fintype n] [Fintype c]
     (F : Matrix n (Fin 2 × c) ℂ) (U ρ : Matrix n n ℂ) :
     Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ where

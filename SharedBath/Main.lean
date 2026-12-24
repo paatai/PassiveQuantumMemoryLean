@@ -301,7 +301,8 @@ theorem expectation_le_of_finite {n : Type} [Fintype n] [DecidableEq n] [Nonempt
   by_cases hβtop : β = ∞
   · subst hβtop
     have hcont : Continuous fun ρ : Matrix n n ℂ => (Matrix.trace (ρ * B)).re :=
-      Complex.continuous_re.comp (Continuous.matrix_trace (continuous_id.matrix_mul continuous_const))
+      Complex.continuous_re.comp
+        (Continuous.matrix_trace (continuous_id.matrix_mul continuous_const))
     refine le_of_tendsto ((hcont.tendsto _).comp (tendsto_gibbs_top hH)) ?_
     filter_upwards [Filter.eventually_ge_atTop (750 : ℝ)] with β hβ
     exact h β hβ
@@ -432,7 +433,8 @@ theorem exists_siteCount_le (C : ℝ) :
     have h3 := (tendsto_self_mul_const_pow_of_lt_one (r := (16 / 27 : ℝ)) (by norm_num)
       (by norm_num)).const_mul (6 * Real.log lam)
     simpa using h2.add h3
-  obtain ⟨k₁, hk₁⟩ := Filter.eventually_atTop.mp (h1.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 5)))
+  obtain ⟨k₁, hk₁⟩ :=
+    Filter.eventually_atTop.mp (h1.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 5)))
   refine ⟨k₁, fun k hk => ?_⟩
   have h4 := hk₁ k hk
   have h5 : (16 / 27 : ℝ) ^ k * w k = 1 := by
@@ -467,9 +469,9 @@ theorem exists_siteCount_le (C : ℝ) :
 
 /-- **Uniform storage with a shared bath** (Theorem 1 of the note).
 
-Fix `R` and `d₀`. There are constants `Jstar > 0`, `C < ∞` and `k₀` such that for `k ≥ k₀`, for every
-factorization `H_spin = A ⊗ G` in which the decoded observables are the Pauli matrices of `A`, for
-every finite-dimensional bath and every coupling of range `R` and multiplicity `d₀` with
+Fix `R` and `d₀`. There are constants `Jstar > 0`, `C < ∞` and `k₀` such that for `k ≥ k₀`, for
+every factorization `H_spin = A ⊗ G` in which the decoded observables are the Pauli matrices of
+`A`, for every finite-dimensional bath and every coupling of range `R` and multiplicity `d₀` with
 `‖V i‖ ≤ Jstar`, for every `750 ≤ β ≤ ∞` and every time `t`,
 `‖N_t - id‖_⋄ ≤ min {2, C N |t| e^{-11 w}}`.
 In particular the error is at most `e^{-2w}` for `|t| ≤ e^{4w}` and all sufficiently large `k`. -/
