@@ -406,7 +406,7 @@ lake env lean scripts/Axioms.lean     # print the axioms of the four theorems
 lake env lean scripts/AllShifts.lean  # check the theorems for all shifts, see remark 2
 ```
 
-The first `lake build` also compiles `passive-quantum-memory`. This took nine minutes on a machine
+The first `lake build` also compiles `passive-quantum-memory`. It took twelve minutes on a machine
 with eight cores.
 
 ## Layout
