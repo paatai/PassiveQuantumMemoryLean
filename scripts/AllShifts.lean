@@ -10,10 +10,13 @@ these shifts.
 
 This script checks that the theorem holds for all suitable shifts. It copies each definition and
 each proof behind `uniform_storage` that depends on `bdlLLLPerturbation`, with the shifts as a
-parameter `S`, and the kernel checks each copy. The last theorem in this file,
-`uniform_storage_of_shifts`, is `uniform_storage` for every `S`.
+parameter `S`, and the kernel checks each copy. Only the shifts and the two lemmas that unfold them
+are replaced by hand. The last theorem in this file, `uniform_storage_of_shifts`, is
+`uniform_storage` for every `S`. Its constants may depend on `S`, which is part of the code
+construction.
 
-Run it with `lake env lean scripts/AllShifts.lean`. It takes less than a minute.
+Run it with `lake env lean scripts/AllShifts.lean`. It takes less than a minute. If the kernel
+rejects a copy, then Lean reports an error.
 -/
 
 open Lean Meta Elab Command
@@ -32,7 +35,9 @@ code `B`, `ValidLLLSphericalCapPerturbation B c`, if
 * a unit ball meets at most `5595` triangles, and it contains at most `5595` vertices of each of the
   three kinds.
 
-The paper also asks that the shifts lie on three caps of a sphere. This is not needed here. -/
+The paper also asks that the shifts lie on three caps of a sphere. This is not needed here. The
+paper's bound for the distances in a triangle is `1.4 Λ`, but by its proof of Proposition 2.4 they
+are above `480 Λ` for shifts on these caps. -/
 structure Shifts where
   shift : ∀ B : BundledCSSCode3D, (∃ c, ValidLLLSphericalCapPerturbation B c) →
     (B.Q → Point3D) × (B.M_Z → Point3D) × (B.M_X → Point3D)
@@ -174,7 +179,8 @@ theorem uniform_storage_of_shifts (S : Shifts) (R d₀ : ℕ) :
 
 #print axioms uniform_storage_of_shifts
 
--- Two of the copies: Step 1 with the shifts `S`, and the Hamiltonian `H₀`.
+-- Two of the copies: the replacement step of the construction (Steps 1 and 2) with the shifts `S`,
+-- and the Hamiltonian `H₀`.
 #print Copy.bdlStepX
 #print Copy.SharedBath.H0
 

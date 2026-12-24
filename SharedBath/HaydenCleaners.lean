@@ -10,6 +10,7 @@ License.
 
 The proof of `sum_weightNetExportXQ_le` is adapted from `exists_local_cylinder_cleaner` in
 `passive-quantum-memory`, file `Proofs/HierarchicalClusterDecoder/Stage1CylinderCleaner.lean`.
+Changes: only the estimate for the sum over the three candidates is kept, as a lemma of its own.
 -/
 import SharedBath.Decoder
 
@@ -23,8 +24,8 @@ This file defines the local cleaners by the explicit rule of Lemmas 4.1 and 4.2 
 chain is the chain on `x` with syndrome `r` that vanishes on the radial cells, on the canonical
 corner segments, and on the vertical cells over one base point of the rim. Three gauge changes on
 the rim, one for each reference layer `b₀`, give three chains with the same syndrome and with no
-vertical cells. The cleaner is the one that moves the fewest violated checks to the stars. In a tie
-the smallest `b₀` wins.
+vertical cells. The cleaner is the one with the smallest net export to the stars: one for each arm,
+in each layer, on which it violates an odd number of checks. In a tie the smallest `b₀` wins.
 
 *Stars, Lemma 4.2.* Let `r` be the local syndrome of a chain on the star `q`. There are two chains
 on `q` with syndrome `r`: one vanishes on the hub of layer `0`, and the other one is its complement.
@@ -94,8 +95,8 @@ def firstMin (W : Fin 3 → ℕ) : Fin 3 :=
   if W 0 ≤ W 1 ∧ W 0 ≤ W 2 then 0 else if W 1 ≤ W 2 then 1 else 2
 
 /-- The cleaner of the cylinder `x` for the local syndrome `r`, by [H], Lemma 4.1. The number
-`weightNetExportXQ pcode M c` counts the violated checks that `c` moves to the stars, one for each
-arm of odd parity. -/
+`weightNetExportXQ pcode M c` is the net export of `c` to the stars, that is, the collapsed weight
+of [H], Section 4.1. The checks along one arm in one layer count as their parity. -/
 def cylinderRule (r : BDLStepXMZ pcode M → ZMod 2) (x : M_X) : BDLStepXQ pcode M → ZMod 2 :=
   if r = 0 then 0
   else if h : ∃ e, IsCylinderBase pcode M r x e then
@@ -354,8 +355,8 @@ lemma firstMin_spec (W : Fin 3 → ℕ) :
   · intro b
     fin_cases b <;> split_ifs <;> simp <;> omega
 
-/-- Together the three candidates move at most `4 |r|` violated checks to the stars. This is the
-estimate in the proof of [H], Lemma 4.1. -/
+/-- The sum of the net exports of the three candidates is at most `4 |r|`. This is the estimate in
+the proof of [H], Lemma 4.1. -/
 lemma sum_weightNetExportXQ_le
     (hov : ∀ x z,
       (Finset.univ.filter fun q => pcode.checkX x q ≠ 0 ∧ pcode.checkZ z q ≠ 0).card ≤ 2)
@@ -694,11 +695,17 @@ def haydenCleaners : LocalCleaners where
       star_support := starRule_support
       star_valid := starRule_valid }
 
-/-! ## The rule has no hidden choice
+/-! ## The chains in the rule are unique
 
 In the steps of the hierarchy the chains in the rule are unique. All codes of the hierarchy and
 their duals satisfy the hypothesis `HasBDLConeInvariants`, by `hasBDLConeInvariants_bdlHalfStep` and
-`hasBDLConeInvariants_dualBundled` in Hayden's formalization. -/
+`hasBDLConeInvariants_dualBundled` in Hayden's formalization.
+
+Two details that [H] leaves open are fixed inside the definition. The base point of the rim is
+chosen by `Exists.choose` in `IsCylinderBase.vertical`. The canonical corner segment belongs to the
+qubit `canonicalSquareQ` of Hayden's formalization. This is the qubit with the smallest key, and
+`Classical.choose` picks one if two qubits have the same key. The theorem
+`uniform_storage_of_cleaners` covers every choice of the two details. -/
 
 /-- In a step of the hierarchy, each local syndrome of a chain on a cylinder has exactly one
 baseline chain. -/

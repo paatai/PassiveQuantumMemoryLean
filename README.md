@@ -109,11 +109,12 @@ Remarks on the modelling:
 3. *The decoder.* The parity functions use local cleaners: chains that remove the violated checks on
    one cylinder or one star of the code. In `Decoder.lean` the cleaners are a parameter `K`. The
    main theorem is about `haydenCleaners`, the explicit rule of [H, Lemmas 4.1 and 4.2]. The rule
-   takes the candidate that moves the fewest violated checks to the neighbours, and in a tie the
-   first one. [H] leaves two details of the rule open, the base point on the rim of a cylinder and
-   the canonical corner segments, and the Lean definition fixes them. The theorem
-   `uniform_storage_of_cleaners` is Theorem 1 for all cleaners with the properties that the two
-   lemmas state, so for every choice of these details.
+   compares three candidates on a cylinder and two on a star. It takes the one with the smallest
+   export to the neighbours, counted as in [H], and in a tie the first one. [H] leaves two details
+   of the rule open, the base point on the rim of a cylinder and the canonical corner segments. The
+   Lean definition fixes them, where necessary by `Classical.choose`. The theorem
+   `uniform_storage_of_cleaners` is Theorem 1 for all cleaners with the syndrome and the export
+   bound that the two lemmas state, so it covers every choice of these details.
 
    Hayden's formalization takes some cleaners with these properties by `Classical.choose`. For this
    reason the decoder is defined in this repository. Except for the cleaners, the definitions are
@@ -131,9 +132,9 @@ These theorems confirm that the definitions mean what they should:
 |---|---|
 | `Q_eq`, `Q_mul_comm` | each check is `0` or `(1 − S)/2` with `S` a product of Pauli matrices `X` or of Pauli matrices `Z`, and the checks commute |
 | `Q_mul_Psyn`, `Psyn_mul_Psyn`, `sum_Psyn`, `H0_mul_Psyn` | the `P_s^syn` are the joint spectral projections of the checks, and `H₀` counts the violated checks |
-| `cylinderRule_valid`, `starRule_valid` | the cleaners of the explicit rule have the properties that [H, Lemmas 4.1 and 4.2] state |
-| `existsUnique_isCylinderBase`, `existsUnique_isStarBase` | in each step of the construction, the chain from which the rule starts exists and is unique, so the rule determines the cleaners |
-| `uniform_storage_of_cleaners` | Theorem 1 for all cleaners with these properties |
+| `cylinderRule_valid`, `starRule_valid` | the cleaners of the explicit rule have the syndrome and the export bound that [H, Lemmas 4.1 and 4.2(i)] state |
+| `existsUnique_isCylinderBase`, `existsUnique_isStarBase` | in each step of the construction, each local syndrome of a chain has exactly one chain from which the rule starts, so the rule determines the cleaners once the two details of remark 3 are fixed |
+| `uniform_storage_of_cleaners` | Theorem 1 for all cleaners with this syndrome and this bound |
 | `exists_logicalFactorization` | for every `k` there is a factorization `H_spin = A ⊗ G` as above |
 | `LogicalFactorization.exists_check` | in every such factorization, each check has the form `1 ⊗ q` and so acts on `G` |
 | `Zdec_isHermitian`, `Zdec_mul_self`, `Xdec_isHermitian`, `Xdec_mul_self`, `Xdec_mul_Zdec` | `Z_dec` and `X_dec` are self-adjoint unitaries that anticommute |
@@ -157,7 +158,8 @@ differently. Neither change affects the statement.
    comparison by selecting connected components of space-time histories. The Lean proof expands the
    Gibbs state in an imaginary-time window of length `750`, with Hölder's inequality for Schatten
    norms, and gets the comparison from the Peierls–Bogoliubov inequality. This needs a choice of
-   signs, the *gauge*, that makes the reversed Hamiltonian close to the original one (`GaugeBound`).
+   signs, the *gauge*, that makes the reversed Hamiltonian close to the original one
+   (`SyndromeData.GaugeBound`).
 3. *Gauge* (`Cleaner*.lean`, `Tower*.lean`, `Gauge*.lean`). The gauge is defined by a local recovery
    chain for each syndrome. The chain is built on the graph of all the checks at all levels of the
    decoder, as in Lemma 5 of the note ("Restriction of trajectories"). The total probability of the
@@ -182,6 +184,9 @@ lake build                            # build and check everything
 lake env lean scripts/Axioms.lean     # print the axioms of the main theorem
 lake env lean scripts/AllShifts.lean  # check the theorem for all shifts, see remark 2
 ```
+
+The first `lake build` also compiles `passive-quantum-memory`. This took nine minutes on a machine
+with eight cores.
 
 ## Layout
 

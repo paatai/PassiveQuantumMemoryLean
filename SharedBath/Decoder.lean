@@ -27,7 +27,7 @@ removes the violated checks there and moves few of them to the neighbours. The p
 depend on the choice of these chains. Lemmas 4.1 and 4.2 of [H] choose them by an explicit rule;
 this rule is `haydenCleaners` in `SharedBath/HaydenCleaners.lean`, and the main theorem is about it.
 
-The proof uses only the properties of the cleaners that Lemmas 4.1 and 4.2 of [H] state. So here the
+The proof uses only properties of the cleaners that Lemmas 4.1 and 4.2 of [H] state. So here the
 cleaners are a parameter: `StepCleaners` lists the properties, and `LocalCleaners` is a choice of
 cleaners for all steps. Hayden's formalization takes some cleaners with these properties by the
 axiom of choice. Except for the parameter, the definitions below are the ones of his formalization,
@@ -41,10 +41,11 @@ namespace SharedBath
 open WeldedHierarchy WeldedHierarchy.BDLDecoder
 open scoped Classical
 
-/-- Local cleaners for the step `R_X^{(3)}` from the code `pcode`, with `M` subdivisions.
+/-- Local cleaners for the step `R_X^{(3)}` from the code `pcode`, with `M + 1` shells.
 
 A syndrome `r` that is restricted to one cylinder or one star is a local syndrome. The predicates
-`IsValidCylinderCleaner` and `IsValidStarCleaner` are the conclusions of Lemmas 4.1 and 4.2 of [H]:
+`IsValidCylinderCleaner` and `IsValidStarCleaner` contain the support, the syndrome and the export
+bound of Lemmas 4.1 and 4.2(i) of [H]:
 
 * `IsValidCylinderCleaner pcode M r x u`: the chain `u` lives on the cylinder `x`, its syndrome
   there is `r`, and it moves at most `4/3 · |r|` violated checks to the stars, counted as in [H];
@@ -122,7 +123,8 @@ def rxCleanedCoarseProj (pcode : CSSCode3D Q M_Z M_X) (M : ℕ) (h : BDLStepXQ p
     (h + cleanTwoStageRX pcode M (syndrome (dualCode (bdlCylinderStepX pcode M)) h))
 
 /-- The coarse syndrome of a cleaned step: the values of the cleaned syndrome on the coarse checks
-of layer `0`. The three layers have the same values, by [H], Lemma 4.2(ii). -/
+of layer `0`. If `S` is the syndrome of a chain, then the three layers have the same values, by [H],
+Lemma 4.2(ii). -/
 def rxCleanedCoarseSyndrome (pcode : CSSCode3D Q M_Z M_X) (M : ℕ)
     (S : BDLStepXMZ pcode M → ZMod 2) : M_Z → ZMod 2 :=
   let S2 := S + syndrome (dualCode (bdlCylinderStepX pcode M)) (cleanTwoStageRX pcode M S)
