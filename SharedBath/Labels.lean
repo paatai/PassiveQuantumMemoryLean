@@ -21,6 +21,12 @@ abbrev Chain (k : ℕ) : Type := BoxSlot3D (sideLength k) qCodeBDL → ZMod 2
 /-- The chains `(a, b)` of a Pauli operator `Z(a) X(b)`. -/
 abbrev PauliChain (k : ℕ) : Type := Chain k × Chain k
 
+/-- The site at which a check is anchored. -/
+def checkSite {k : ℕ} : Check k → Site k
+  | Sum.inl (v, _) => v
+  | Sum.inr (Sum.inl (v, _)) => v
+  | Sum.inr (Sum.inr (v, _)) => v
+
 /-- The checks that anticommute with `Z(a) X(b)`. -/
 def flipSet (k : ℕ) (g : PauliChain k) : Finset (Check k) :=
   Finset.univ.filter fun j => staticCSSPauliFlip (bdlLocalDescriptor k) g.1 g.2 j = true
