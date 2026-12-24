@@ -25,7 +25,8 @@ In a step `R_X^{(3)}` the decoder replaces the syndrome by a coarser one. Before
 syndrome: on each cylinder, and then on each star, it adds a chain, the *local cleaner*, that
 removes the violated checks there and moves few of them to the neighbours. The parity functions
 depend on the choice of these chains. Lemmas 4.1 and 4.2 of [H] choose them by an explicit rule;
-this rule is `haydenCleaners` in `SharedBath/HaydenCleaners.lean`, and the main theorem is about it.
+this rule is `haydenCleaners` in `SharedBath/HaydenCleaners.lean`, and the main theorems are about
+it.
 
 The proof uses only properties of the cleaners that Lemmas 4.1 and 4.2 of [H] state. So here the
 cleaners are a parameter: `StepCleaners` lists the properties, and `LocalCleaners` is a choice of

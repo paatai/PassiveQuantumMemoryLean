@@ -18,7 +18,7 @@ import SharedBath.Decoder
 # The local cleaners of Hayden's decoder
 
 This file defines the local cleaners by the explicit rule of Lemmas 4.1 and 4.2 of Hayden's paper
-[H], and proves that they are valid. The main theorem is about the decoder with these cleaners.
+[H], and proves that they are valid. The main theorems are about the decoder with these cleaners.
 
 *Cylinders, Lemma 4.1.* Let `r` be the local syndrome of a chain on the cylinder `x`. The baseline
 chain is the chain on `x` with syndrome `r` that vanishes on the radial cells, on the canonical

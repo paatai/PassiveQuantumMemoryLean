@@ -21,10 +21,10 @@ Lean formalization of the memory, and they are used here through their definitio
 these definitions is open in Hayden's paper too. In Step 1 of the construction the vertices are
 shifted, and the paper proves that suitable shifts exist (Proposition 2.4). The formalization takes
 some shifts with the required bounds (`bdlLLLPerturbation`). The script `scripts/AllShifts.lean`
-checks that the main theorem holds for all shifts with these bounds.
+checks that the main theorems hold for all shifts with these bounds.
 
 The recursive parity rules are in `SharedBath/Decoder.lean`. They depend on the local cleaners `K`
-of the decoder, and so do `Zdec`, `Xdec` and `LogicalFactorization`. The main theorem is about
+of the decoder, and so do `Zdec`, `Xdec` and `LogicalFactorization`. The main theorems are about
 `K = haydenCleaners`, the rule of Hayden's paper, see `SharedBath/HaydenCleaners.lean`.
 
 Everything is written with matrices indexed by spin configurations. `mat` turns an operator on the

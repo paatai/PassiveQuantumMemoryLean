@@ -4,7 +4,7 @@ import SharedBath.CouplingModel
 # The checks are commuting projections
 
 The theorems of this file confirm that `Q`, `H0` and `Psyn` are what their descriptions in
-`Memory.lean` say. They are not used in the proof of the main theorem.
+`Memory.lean` say. They are not used in the proof of Theorem 1.
 -/
 
 noncomputable section
