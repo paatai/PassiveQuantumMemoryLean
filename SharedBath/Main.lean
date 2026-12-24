@@ -39,22 +39,22 @@ theorem exp_posSemidef {n : Type} [Fintype n] [DecidableEq n] {H : Matrix n n �
   exact Matrix.posSemidef_conjTranspose_mul_self _
 
 /-- If the local terms are small, the syndrome distribution of the Gibbs state at any inverse
-temperature `β ≥ 750` is admissible. -/
+temperature `β ≥ T` is admissible. -/
 theorem admissible_gibbs {n I Λ Γ : Type} [Fintype n] [DecidableEq n] [Nonempty n]
     [Fintype I] [DecidableEq I] [Fintype Λ] (M : SyndromeModel n I Λ Γ)
-    {J Cstar β : ℝ} {d h : ℕ} (hH : M.H.IsHermitian) (hJ : 0 ≤ J) (hβ : 750 ≤ β)
+    {J Cstar T β : ℝ} {d h : ℕ} (hH : M.H.IsHermitian) (hJ : 0 ≤ J) (hT : 0 < T) (hβ : T ≤ β)
     (hV : ∀ ℓ, ‖M.V ℓ‖ ≤ J) (hmask : ∀ ℓ, (M.mask ℓ).card ≤ h)
     (hdeg : ∀ j, (Finset.univ.filter fun ℓ => j ∈ M.mask ℓ).card ≤ d)
-    (hκJ : 8 * J * d * Real.exp (2 * h * 750) ≤ 1 / 1000) (hCJ : 4 * J * Cstar ≤ 1 / 1000)
-    (hgauge : M.GaugeBound 750 (499 / 500) Cstar) :
-    Admissible M.syn 750 (499 / 500) (M.weight (gibbs M.H (ENNReal.ofReal β))) where
+    (hκJ : 8 * J * d * Real.exp (2 * h * T) ≤ 1 / 1000) (hCJ : 4 * J * Cstar ≤ 1 / 1000)
+    (hgauge : M.GaugeBound T (499 / 500) Cstar) :
+    Admissible M.syn T (499 / 500) (M.weight (gibbs M.H (ENNReal.ofReal β))) where
   nonneg s := M.weight_nonneg (gibbs_posSemidef hH _) s
   realizable s hs := M.P_realizable s fun h0 => hs (by simp [SyndromeModel.weight, h0])
-  total := M.sum_weight (trace_gibbs hH _)
+  total := (M.sum_weight (trace_gibbs hH _)).le
   window g q hq := by
     have hθ : (1 : ℝ) - 1 / 1000 - 1 / 1000 = 499 / 500 := by norm_num
-    have hw := M.window_bound (T := 750) (β := β) (a := 1 / 1000) (κ := 1 / 1000) hJ (by norm_num)
-      (by norm_num) (by norm_num) hβ hV hmask hdeg hκJ hCJ (by rw [hθ]; exact hgauge) g q hq
+    have hw := M.window_bound (T := T) (β := β) (a := 1 / 1000) (κ := 1 / 1000) hJ (by norm_num)
+      (by norm_num) hT hβ hV hmask hdeg hκJ hCJ (by rw [hθ]; exact hgauge) g q hq
     rw [hθ] at hw
     set E := NormedSpace.exp (-(β : ℂ) • M.H) with hE
     have hg : gibbs M.H (ENNReal.ofReal β) = E.trace⁻¹ • E := by
@@ -300,29 +300,27 @@ theorem diamondNorm_storageChannel_le {K : LocalCleaners} {k : ℕ} {G b ι : Ty
     (gibbs_mul_comm hH β) hδ (h _ (by simp)) (h _ (by simp)) (h _ (by simp)) t
 
 /-- A bound on the expectation of an operator that holds in the Gibbs states of finite inverse
-temperature `β ≥ 750` also holds at `β = ∞`. -/
+temperature `β ≥ T` also holds at `β = ∞`. -/
 theorem expectation_le_of_finite {n : Type} [Fintype n] [DecidableEq n] [Nonempty n]
-    {H B : Matrix n n ℂ} (hH : H.IsHermitian) {r : ℝ}
-    (h : ∀ β : ℝ, 750 ≤ β → (Matrix.trace (gibbs H (ENNReal.ofReal β) * B)).re ≤ r)
-    {β : ℝ≥0∞} (hβ : 750 ≤ β) : (Matrix.trace (gibbs H β * B)).re ≤ r := by
+    {H B : Matrix n n ℂ} (hH : H.IsHermitian) {T r : ℝ}
+    (h : ∀ β : ℝ, T ≤ β → (Matrix.trace (gibbs H (ENNReal.ofReal β) * B)).re ≤ r)
+    {β : ℝ≥0∞} (hβ : ENNReal.ofReal T ≤ β) : (Matrix.trace (gibbs H β * B)).re ≤ r := by
   by_cases hβtop : β = ∞
   · subst hβtop
     have hcont : Continuous fun ρ : Matrix n n ℂ => (Matrix.trace (ρ * B)).re :=
       Complex.continuous_re.comp
         (Continuous.matrix_trace (continuous_id.matrix_mul continuous_const))
     refine le_of_tendsto ((hcont.tendsto _).comp (tendsto_gibbs_top hH)) ?_
-    filter_upwards [Filter.eventually_ge_atTop (750 : ℝ)] with β hβ
+    filter_upwards [Filter.eventually_ge_atTop T] with β hβ
     exact h β hβ
-  · have h2 : (750 : ℝ) ≤ β.toReal := by
-      have := ENNReal.toReal_mono hβtop hβ
-      simpa using this
+  · have h2 : T ≤ β.toReal := (ENNReal.ofReal_le_iff_le_toReal hβtop).mp hβ
     have h1 := h β.toReal h2
     rwa [ENNReal.ofReal_toReal hβtop] at h1
 
 /-- The coupling constant of the theorem. -/
-theorem exists_coupling_constant (d h : ℕ) {Cstar : ℝ} (hCstar : 0 ≤ Cstar) :
-    ∃ J : ℝ, 0 < J ∧ 8 * J * d * Real.exp (2 * h * 750) ≤ 1 / 1000 ∧ 4 * J * Cstar ≤ 1 / 1000 := by
-  set e := Real.exp (2 * h * 750) with he
+theorem exists_coupling_constant (d h : ℕ) (T : ℝ) {Cstar : ℝ} (hCstar : 0 ≤ Cstar) :
+    ∃ J : ℝ, 0 < J ∧ 8 * J * d * Real.exp (2 * h * T) ≤ 1 / 1000 ∧ 4 * J * Cstar ≤ 1 / 1000 := by
+  set e := Real.exp (2 * h * T) with he
   have he0 : 0 < e := Real.exp_pos _
   have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hde : 0 ≤ (d : ℝ) * e := mul_nonneg hd0 he0.le
@@ -338,24 +336,24 @@ theorem exists_coupling_constant (d h : ℕ) {Cstar : ℝ} (hCstar : 0 ≤ Cstar
       _ ≤ 1 / 1000 / q * q := mul_le_mul_of_nonneg_left (by linarith) hJ0.le
       _ = 1 / 1000 := hJq
 
-theorem moment_constant_le {l D N J c x : ℝ} (hl : 0 ≤ l) (hJ : 0 ≤ J) (hc : 0 ≤ c)
+theorem moment_constant_le {l D N J c r x : ℝ} (hl : 0 ≤ l) (hJ : 0 ≤ J) (hc : 0 ≤ c)
     (h : l ≤ D * N) :
-    (l * (2 * J * Real.sqrt (c * Real.exp (-22 * x)))) ^ 2 ≤
-      (D * (2 * J * Real.sqrt c) * N * Real.exp (-11 * x)) ^ 2 := by
-  have hs : Real.sqrt (c * Real.exp (-22 * x)) = Real.sqrt c * Real.exp (-11 * x) := by
-    rw [Real.sqrt_mul hc, show -22 * x = -11 * x + -11 * x by ring, Real.exp_add,
+    (l * (2 * J * Real.sqrt (c * Real.exp (-r * x)))) ^ 2 ≤
+      (D * (2 * J * Real.sqrt c) * N * Real.exp (-(r / 2) * x)) ^ 2 := by
+  have hs : Real.sqrt (c * Real.exp (-r * x)) = Real.sqrt c * Real.exp (-(r / 2) * x) := by
+    rw [Real.sqrt_mul hc, show -r * x = -(r / 2) * x + -(r / 2) * x by ring, Real.exp_add,
       Real.sqrt_mul_self (Real.exp_pos _).le]
   rw [hs]
   refine pow_le_pow_left₀ (by positivity) ?_ 2
-  calc l * (2 * J * (Real.sqrt c * Real.exp (-11 * x)))
-      ≤ (D * N) * (2 * J * (Real.sqrt c * Real.exp (-11 * x))) :=
+  calc l * (2 * J * (Real.sqrt c * Real.exp (-(r / 2) * x)))
+      ≤ (D * N) * (2 * J * (Real.sqrt c * Real.exp (-(r / 2) * x))) :=
         mul_le_mul_of_nonneg_right h (by positivity)
     _ = _ := by ring
 
 open Classical in
 /-- For small local terms, the second moments of the commutators of the Hamiltonian with the decoded
-observables are exponentially small in `w`, at every inverse temperature `750 ≤ β < ∞`. -/
-theorem moments_le_finite [K : LocalCleaners] {k R D d h : ℕ} {J Cstar Cr : ℝ} {b Λ : Type}
+observables are exponentially small in `w`, at every inverse temperature `T ≤ β < ∞`. -/
+theorem moments_le_finite [K : LocalCleaners] {k R D d h : ℕ} {J Cstar Cr T r : ℝ} {b Λ : Type}
     [Fintype b] [DecidableEq b]
     [Nonempty b] [Fintype Λ] (L : LabelFamily (sideLength k) qCodeBDL Λ R D)
     (M : SyndromeModel (Spins k × b) (Check k) Λ (PauliChain k)) (hL : M.toSyndromeData = L.data)
@@ -363,65 +361,69 @@ theorem moments_le_finite [K : LocalCleaners] {k R D d h : ℕ} {J Cstar Cr : �
     (hU : ∀ g, M.U g = pauli g ⊗ₖ (1 : Matrix b b ℂ)) (hJ : 0 ≤ J) (hV : ∀ ℓ, ‖M.V ℓ‖ ≤ J)
     (hh : ∀ ℓ, (L.data.mask ℓ).card ≤ h)
     (hd : ∀ j, (Finset.univ.filter fun ℓ => j ∈ L.data.mask ℓ).card ≤ d)
-    (hκJ : 8 * J * d * Real.exp (2 * h * 750) ≤ 1 / 1000) (hCJ : 4 * J * Cstar ≤ 1 / 1000)
-    (hG : L.data.GaugeBound 750 (499 / 500) Cstar) (hCr : 0 ≤ Cr)
+    (hT : 0 < T)
+    (hκJ : 8 * J * d * Real.exp (2 * h * T) ≤ 1 / 1000) (hCJ : 4 * J * Cstar ≤ 1 / 1000)
+    (hG : L.data.GaugeBound T (499 / 500) Cstar) (hCr : 0 ≤ Cr)
     {Bad : Finset (Finset (Check k))}
     (hBad : ∀ (x : Site k) (g : PauliChain k), (∀ p, g.1 p ≠ 0 ∨ g.2 p ≠ 0 → p.1 ∈ boxCube x R) →
       (∀ s, Realizable (flipSet k) s → s ∉ Bad → s ∆ flipSet k g ∉ Bad →
         signX k (s ∆ flipSet k g) * signX k s = pauliSign g (logicalX k) ∧
         signZ k (s ∆ flipSet k g) * signZ k s = pauliSign g (logicalZ k)) ∧
-      ∀ μ, Admissible (flipSet k) 750 (499 / 500) μ →
-        ∑ s with (s ∈ Bad ∨ s ∆ flipSet k g ∈ Bad), μ s ≤ Cr * Real.exp (-22 * w k))
-    {β : ℝ} (hβ : 750 ≤ β) :
+      ∀ μ, Admissible (flipSet k) T (499 / 500) μ →
+        ∑ s with (s ∈ Bad ∨ s ∆ flipSet k g ∈ Bad), μ s ≤ Cr * Real.exp (-r * w k))
+    {β : ℝ} (hβ : T ≤ β) :
     (let X := Xdec K k ⊗ₖ (1 : Matrix b b ℂ)
      let Z := Zdec K k ⊗ₖ (1 : Matrix b b ℂ)
      ∀ A ∈ ({X, Z, X * Z} : Set (Matrix (Spins k × b) (Spins k × b) ℂ)),
       (Matrix.trace (gibbs M.H (ENNReal.ofReal β) *
         ((M.H * A - A * M.H)ᴴ * (M.H * A - A * M.H)))).re ≤
-          (D * (2 * J * Real.sqrt Cr) * siteCount k * Real.exp (-11 * w k)) ^ 2) := by
+          (D * (2 * J * Real.sqrt Cr) * siteCount k * Real.exp (-(r / 2) * w k)) ^ 2) := by
   intro X Z A hA
   have hH : M.H.IsHermitian := M.total_isHermitian
-  have hadm : Admissible L.data.syn 750 (499 / 500) (M.weight (gibbs M.H (ENNReal.ofReal β))) := by
+  have hadm : Admissible L.data.syn T (499 / 500) (M.weight (gibbs M.H (ENNReal.ofReal β))) := by
     rw [← hL] at hh hd hG ⊢
-    exact admissible_gibbs M hH hJ hβ hV hh (fun j => by convert hd j) hκJ hCJ hG
+    exact admissible_gibbs M hH hJ hT hβ hV hh (fun j => by convert hd j) hκJ hCJ hG
   have hmask : ∀ ℓ, M.mask ℓ = flipSet k (L.chain ℓ) := fun ℓ => by rw [hL]; rfl
   refine (commutator_moments L M hL hP hU hV (gibbs_posSemidef hH (ENNReal.ofReal β))
-    (Bad := Bad) (p := Cr * Real.exp (-22 * w k)) (fun x g hg => (hBad x g hg).1)
+    (Bad := Bad) (p := Cr * Real.exp (-r * w k)) (fun x g hg => (hBad x g hg).1)
     (fun ℓ => ?_) A hA).trans (moment_constant_le (Nat.cast_nonneg _) hJ hCr ?_)
   · rw [hmask]
     exact (hBad (L.corner ℓ) (L.chain ℓ) (L.supported ℓ)).2 _ hadm
   · exact_mod_cast card_labels_le L
 
 /-- For small local terms, the second moments of the commutators of the Hamiltonian with the decoded
-observables are exponentially small in `w`, at every inverse temperature `750 ≤ β ≤ ∞`. -/
-theorem exists_moments_le [K : LocalCleaners] (R d₀ : ℕ) :
+observables are at most `(C N exp (-(r/2) w)) ^ 2`, at every inverse temperature `T ≤ β ≤ ∞`. The
+rate is `r = 22` for `T = 750`, and it can be `r = 45` for `T = 1500`. -/
+theorem exists_moments_le [K : LocalCleaners] (R d₀ : ℕ) {T r : ℝ} (hT : 750 ≤ T) (hr0 : 0 ≤ r)
+    (hr : r + 1453 / 2 ≤ T * (499 / 500)) :
     ∃ Jstar : ℝ, 0 < Jstar ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
       ∀ (b : Type) [Fintype b] [DecidableEq b] [Nonempty b] (ι : Type) [Fintype ι]
         (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
-      c.hamiltonian.IsHermitian ∧ ∀ β : ℝ≥0∞, 750 ≤ β →
+      c.hamiltonian.IsHermitian ∧ ∀ β : ℝ≥0∞, ENNReal.ofReal T ≤ β →
         (let X := Xdec K k ⊗ₖ (1 : Matrix b b ℂ)
          let Z := Zdec K k ⊗ₖ (1 : Matrix b b ℂ)
          ∀ A ∈ ({X, Z, X * Z} : Set (Matrix (Spins k × b) (Spins k × b) ℂ)),
           (Matrix.trace (gibbs c.hamiltonian β * ((c.hamiltonian * A - A * c.hamiltonian)ᴴ *
             (c.hamiltonian * A - A * c.hamiltonian)))).re ≤
-              (C * siteCount k * Real.exp (-11 * w k)) ^ 2) := by
+              (C * siteCount k * Real.exp (-(r / 2) * w k)) ^ 2) := by
+  have hT0 : 0 < T := by linarith
   obtain ⟨h, hh⟩ := exists_flipSet_card_le R
   obtain ⟨d, hd⟩ := exists_card_mask_le R (labelBound R d₀)
   obtain ⟨Cstar, hCstar, k₁, hG⟩ := exists_gaugeBound R (labelBound R d₀)
-  obtain ⟨Cr, hCr, k₂, hr⟩ := exists_rare_event R
-  obtain ⟨J, hJ0, hκJ, hCJ⟩ := exists_coupling_constant d h hCstar
+  obtain ⟨Cr, hCr, k₂, hrare⟩ := exists_rare_event R hT0.le hr0 hr
+  obtain ⟨J, hJ0, hκJ, hCJ⟩ := exists_coupling_constant d h T hCstar
   refine ⟨J, hJ0, labelBound R d₀ * (2 * J * Real.sqrt Cr), by positivity, max k₁ k₂, ?_⟩
   intro k hk b _ _ _ ι _ c hc
   obtain ⟨Λ, _, L, M, hL, hMH, hP, hU, hMV⟩ := exists_couplingModel c
-  obtain ⟨Bad, hBad⟩ := hr k ((le_max_right _ _).trans hk)
+  obtain ⟨Bad, hBad⟩ := hrare k ((le_max_right _ _).trans hk)
   have hH : M.H.IsHermitian := M.total_isHermitian
   rw [← hMH]
   refine ⟨hH, ?_⟩
   intro β hβ X Z A hA
   refine expectation_le_of_finite hH (fun β' hβ' => ?_) hβ
   exact moments_le_finite L M hL hP hU hJ0.le (hMV J hc)
-    (fun ℓ => hh k (L.corner ℓ) (L.chain ℓ) (L.supported ℓ)) (hd k Λ L) hκJ hCJ
-    (hG k ((le_max_left _ _).trans hk) Λ L) hCr hBad hβ' A hA
+    (fun ℓ => hh k (L.corner ℓ) (L.chain ℓ) (L.supported ℓ)) (hd k Λ L) hT0 hκJ hCJ
+    ((hG k ((le_max_left _ _).trans hk) Λ L).mono (by norm_num) hT) hCr hBad hβ' A hA
 
 /-! ## Uniform storage -/
 
@@ -492,7 +494,8 @@ theorem uniform_storage_of_cleaners (K : LocalCleaners) (R d₀ : ℕ) :
           (ι : Type) [Fintype ι] (c : Coupling k b ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
         ∀ β : ℝ≥0∞, 750 ≤ β → ∀ t : ℝ, |t| ≤ Real.exp (4 * w k) →
           diamondNorm (storageChannel fac c β t - LinearMap.id) ≤ Real.exp (-2 * w k)) := by
-  obtain ⟨J, hJ, C, hC, k₀, hmom⟩ := exists_moments_le R d₀
+  obtain ⟨J, hJ, C, hC, k₀, hmom⟩ :=
+    exists_moments_le R d₀ (T := 750) (r := 22) le_rfl (by norm_num) (by norm_num)
   have hmain : ∀ k : ℕ, k₀ ≤ k →
       ∀ (G : Type) [Fintype G] [DecidableEq G] (fac : LogicalFactorization K k G)
         (b : Type) [Fintype b] [DecidableEq b] [Nonempty b]
@@ -502,7 +505,9 @@ theorem uniform_storage_of_cleaners (K : LocalCleaners) (R d₀ : ℕ) :
           min 2 (32 * C * siteCount k * |t| * Real.exp (-11 * w k)) := by
     intro k hk G _ _ fac b _ _ _ ι _ c hc β hβ t
     obtain ⟨hH, hm⟩ := hmom k hk b ι c hc
-    refine (diamondNorm_storageChannel_le fac c hH β (by positivity) (hm β hβ) t).trans_eq ?_
+    refine (diamondNorm_storageChannel_le fac c hH β (by positivity)
+      (hm β (by simpa using hβ)) t).trans_eq ?_
+    rw [show -(22 / 2 : ℝ) = -11 by norm_num]
     congr 1
     ring
   refine ⟨J, hJ, 32 * C, k₀, hmain, ?_⟩

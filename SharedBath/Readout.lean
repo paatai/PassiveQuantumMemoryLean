@@ -22,8 +22,8 @@ open TraceNorm
 /-! ## Ampliations -/
 
 /-- The entries of `(Φ ⊗ id)(X)` are the entries of `Φ` applied to `2 × 2` submatrices of `X`. -/
-lemma ampliation_apply (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) (n : ℕ)
-    (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) (k l : Fin 2) (p q : Fin n) :
+lemma ampliation_apply {m : Type} (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ) (n : ℕ)
+    (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) (k l : m) (p q : Fin n) :
     ampliation Φ n X (k, p) (l, q) = Φ (X.submatrix (fun i => (i, p)) fun j => (j, q)) k l := rfl
 
 lemma ampliation_sub_id (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) (n : ℕ)

@@ -15,7 +15,8 @@ family of local terms, and a family of Pauli operators. This file isolates that 
 * `SyndromeData` is the combinatorial part. The term `ℓ` flips the checks in `mask ℓ`. The Pauli
   operator `g` flips the checks in `syn g` and commutes with the term `ℓ` up to the sign `sgn g ℓ`.
 * `SyndromeData.GaugeBound` says that for every `g` there is a sign function on syndromes which
-  reproduces the signs `sgn g ℓ` up to events whose total probability is `O(|syn g|)`.
+  reproduces the signs `sgn g ℓ` up to events whose total probability is `O(|syn g|)`. The bound
+  for each term `ℓ` holds for all admissible weights at once.
 * `SyndromeModel` is the operator part: spectral projections `P s` of the checks, a self-adjoint `K`
   that commutes with them, the terms `V ℓ`, and the Pauli operators `U g`.
 -/
@@ -29,12 +30,12 @@ open scoped Matrix symmDiff
 /-- A syndrome is realizable if it is the flip set of some Pauli operator. -/
 def Realizable {I Γ : Type} (syn : Γ → Finset I) (s : Finset I) : Prop := ∃ g, syn g = s
 
-/-- A probability weight on realizable syndromes that satisfies the window bound. -/
+/-- A weight on realizable syndromes, of total mass at most one, that satisfies the window bound. -/
 structure Admissible {I Γ : Type} [Fintype I] [DecidableEq I] (syn : Γ → Finset I) (T θ : ℝ)
     (μ : Finset I → ℝ) : Prop where
   nonneg : ∀ s, 0 ≤ μ s
   realizable : ∀ s, μ s ≠ 0 → Realizable syn s
-  total : ∑ s, μ s = 1
+  total : ∑ s, μ s ≤ 1
   window : ∀ g, ∀ q, q ⊆ syn g →
     ∑ s with syn g \ q ⊆ s, μ s ≤ Real.exp (-T * (θ * (syn g).card - 2 * q.card))
 
@@ -50,14 +51,37 @@ structure SyndromeData (I Λ Γ : Type) where
 
 open Classical in
 /-- For every Pauli operator `g` with a nonempty flip set there is a sign function `σ` on syndromes
-such that, for every admissible weight, the terms `ℓ` with
-`σ (s ∆ mask ℓ) * σ s ≠ sgn g ℓ` have total probability at most `Cstar * |syn g|`. -/
+and there are numbers `p ℓ` with sum at most `Cstar * |syn g|` such that, for every admissible weight
+and every term `ℓ`, the event `σ (s ∆ mask ℓ) * σ s ≠ sgn g ℓ` has probability at most `p ℓ`. -/
 def SyndromeData.GaugeBound {I Λ Γ : Type} [Fintype I] [DecidableEq I] [Fintype Λ]
     (S : SyndromeData I Λ Γ) (T θ Cstar : ℝ) : Prop :=
   ∀ g, (S.syn g).Nonempty → ∃ σ : Finset I → ℝ, (∀ s, σ s = 1 ∨ σ s = -1) ∧
-    ∀ μ, Admissible S.syn T θ μ →
-      ∑ ℓ, ∑ s with Realizable S.syn (s ∆ S.mask ℓ) ∧ σ (s ∆ S.mask ℓ) * σ s ≠ S.sgn g ℓ, μ s ≤
-        Cstar * (S.syn g).card
+    ∃ p : Λ → ℝ, (∀ ℓ, 0 ≤ p ℓ) ∧ ∑ ℓ, p ℓ ≤ Cstar * (S.syn g).card ∧
+      ∀ μ, Admissible S.syn T θ μ → ∀ ℓ,
+        ∑ s with Realizable S.syn (s ∆ S.mask ℓ) ∧ σ (s ∆ S.mask ℓ) * σ s ≠ S.sgn g ℓ, μ s ≤ p ℓ
+
+/-- An admissible weight stays admissible if the inverse temperature `T` is decreased. -/
+theorem Admissible.mono {I Γ : Type} [Fintype I] [DecidableEq I] {syn : Γ → Finset I}
+    {T T' θ : ℝ} {μ : Finset I → ℝ} (h : Admissible syn T θ μ) (hT' : 0 ≤ T') (hT : T' ≤ T) :
+    Admissible syn T' θ μ where
+  nonneg := h.nonneg
+  realizable := h.realizable
+  total := h.total
+  window g q hq := by
+    rcases le_total 0 (θ * (syn g).card - 2 * q.card) with h0 | h0
+    · refine (h.window g q hq).trans (Real.exp_le_exp.mpr ?_)
+      nlinarith
+    · refine ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        fun s _ _ => h.nonneg s).trans h.total).trans (Real.one_le_exp ?_)
+      nlinarith
+
+/-- A gauge bound for one inverse temperature implies it for all larger ones. -/
+theorem SyndromeData.GaugeBound.mono {I Λ Γ : Type} [Fintype I] [DecidableEq I] [Fintype Λ]
+    {S : SyndromeData I Λ Γ} {T T' θ Cstar : ℝ} (h : S.GaugeBound T' θ Cstar) (hT' : 0 ≤ T')
+    (hT : T' ≤ T) : S.GaugeBound T θ Cstar := by
+  intro g hg
+  obtain ⟨σ, hσ, p, hp0, hp, hμ⟩ := h g hg
+  exact ⟨σ, hσ, p, hp0, hp, fun μ h' => hμ μ (h'.mono hT' hT)⟩
 
 /-- Operators on `ℂ^n` with the commutation relations described by `SyndromeData`: the projections
 `P s` onto the space where exactly the checks in `s` are violated, a self-adjoint operator `K` that

@@ -29,7 +29,7 @@ open TraceNorm HilbertSchmidt Readout Evolution PauliTransfer
 /-! ## Boundedness of the ampliations -/
 
 /-- The ampliation in terms of the blocks of `X`: `(Φ ⊗ id)(X) = ∑ i j, Φ(E i j) ⊗ X i j`. -/
-lemma ampliation_eq_sum (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) (n : ℕ)
+lemma ampliation_eq_sum {m : Type} (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ) (n : ℕ)
     (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) :
     ampliation Φ n X = ∑ i, ∑ j,
       Φ (Matrix.single i j 1) ⊗ₖ X.submatrix (Prod.mk i) (Prod.mk j) := by
@@ -46,7 +46,8 @@ lemma ampliation_eq_sum (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin
 
 /-- The ampliations of a linear map are bounded in trace norm, with a bound that does not depend on
 the dimension of the reference system. -/
-lemma traceNorm_ampliation_le (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) (n : ℕ)
+lemma traceNorm_ampliation_le {m : Type} [Fintype m] [DecidableEq m]
+    (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ) (n : ℕ)
     (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) :
     traceNorm (ampliation Φ n X) ≤
       (∑ i, ∑ j, ∑ k, ∑ l, ‖Φ (Matrix.single i j 1) k l‖) * traceNorm X := by
@@ -57,14 +58,15 @@ lemma traceNorm_ampliation_le (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matri
   refine (traceNorm_kronecker_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
   exact traceNorm_submatrix_le X (Prod.mk_right_injective i) (Prod.mk_right_injective j)
 
-lemma nonempty_diamondSet (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) :
+lemma nonempty_diamondSet {m : Type} [Fintype m] [DecidableEq m]
+    (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ) :
     {r : ℝ | ∃ (n : ℕ) (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ),
       traceNorm X ≤ 1 ∧ r = traceNorm (ampliation Φ n X)}.Nonempty :=
   ⟨_, 0, 0, by simp [traceNorm_zero], rfl⟩
 
 /-- To bound the diamond norm it is enough to bound all ampliations. -/
-lemma diamondNorm_le {Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ} {C : ℝ}
-    (hC : 0 ≤ C) (h : ∀ (n : ℕ) (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ),
+lemma diamondNorm_le {m : Type} [Fintype m] [DecidableEq m]
+    {Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ} {C : ℝ} (hC : 0 ≤ C) (h : ∀ (n : ℕ) (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ),
       traceNorm (ampliation Φ n X) ≤ C * traceNorm X) : diamondNorm Φ ≤ C := by
   refine csSup_le (nonempty_diamondSet Φ) ?_
   rintro r ⟨n, X, hX, rfl⟩
@@ -108,7 +110,8 @@ open TraceNorm HilbertSchmidt Readout Evolution PauliTransfer Diamond
 
 /-- The diamond norm is the least upper bound of the numbers `‖(Φ ⊗ id_n)(X)‖₁` with
 `‖X‖₁ ≤ 1`. -/
-theorem isLUB_diamondNorm (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) :
+theorem isLUB_diamondNorm {m : Type} [Fintype m] [DecidableEq m]
+    (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ) :
     IsLUB {r : ℝ | ∃ (n : ℕ) (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ),
       traceNorm X ≤ 1 ∧ r = traceNorm (ampliation Φ n X)} (diamondNorm Φ) := by
   refine isLUB_csSup (nonempty_diamondSet Φ)

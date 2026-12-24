@@ -10,15 +10,16 @@ The sign functions `signX` and `signZ` of the decoder should satisfy
 `sign (s ∆ flipSet g) * sign s = pauliSign g (logical)` for every local Pauli operator `g`. This
 file proves that the identity holds for all realizable syndromes outside a set `Bad`, and that for
 an admissible weight the probability of `s ∈ Bad` or `s ∆ flipSet g ∈ Bad` is at most
-`C exp (-22 w)`, with a constant `C` that depends only on the side of a cube that contains the
-support of `g`.
+`C exp (-r w)`, with a constant `C` that depends only on the side of a cube that contains the
+support of `g`, on the rate `r` and on the inverse temperature `T` in the window bound. The rate is
+`22` for `T = 750`, and it can be `45` for `T = 1500`.
 
 * The set `Bad` consists of the syndromes for which one of boundedly many vertices of the two
   cluster hierarchies is violated. Each of these vertices lies at least `k` cleaned steps below the
   top level.
 * The window bound of an admissible weight gives the hypothesis of the percolation estimate, also
   after a shift of the syndrome by a fixed realizable set `m`, at the cost of a factor
-  `exp (1500 |m|)`. This gives `sum_active_X_le` and `sum_active_Z_le`.
+  `exp (2 T |m|)`. This gives `sum_active_X_le` and `sum_active_Z_le`.
 -/
 
 noncomputable section
@@ -80,9 +81,10 @@ lemma sum_exists_le {Ω ι : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ : ∀ ω
 
 /-- The window bound for a syndrome that is shifted by a fixed set `m`. -/
 lemma sum_subset_shift_le {I Γ : Type} [Fintype I] [DecidableEq I] {syn : Γ → Finset I}
-    {μ : Finset I → ℝ} (hμ : Admissible syn 750 (499 / 500) μ) (g : Γ) (m : Finset I) :
+    {μ : Finset I → ℝ} {T r : ℝ} (hT : 0 ≤ T) (hr : r + 1453 / 2 ≤ T * (499 / 500))
+    (hμ : Admissible syn T (499 / 500) μ) (g : Γ) (m : Finset I) :
     ∑ s with syn g ⊆ s ∆ m, μ s ≤
-      Real.exp (1500 * m.card) * Real.exp (-(1497 / 2) * (syn g).card) := by
+      Real.exp (2 * T * m.card) * Real.exp (-(r + 1453 / 2) * (syn g).card) := by
   have hsub : ∀ s, syn g ⊆ s ∆ m → syn g \ (syn g ∩ m) ⊆ s := by
     intro s hs j hj
     obtain ⟨hj1, hj2⟩ := Finset.mem_sdiff.mp hj
@@ -95,6 +97,8 @@ lemma sum_subset_shift_le {I Γ : Type} [Fintype I] [DecidableEq I] {syn : Γ �
   refine (sum_filter_mono hμ.nonneg hsub).trans
     ((hμ.window g (syn g ∩ m) Finset.inter_subset_left).trans ?_)
   rw [← Real.exp_add]
+  have h1 := mul_le_mul_of_nonneg_left hcard hT
+  have h2 := mul_le_mul_of_nonneg_right hr (Nat.cast_nonneg (α := ℝ) (syn g).card)
   exact Real.exp_le_exp.mpr (by linarith)
 
 /-! ## The two parts of a syndrome -/
@@ -144,20 +148,21 @@ open SharedBath.RareEvent
 
 open Classical in
 /-- The probability that the vertex `v` is violated after a shift of the syndrome by `m`. -/
-theorem sum_active_X_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ}
-    (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
+theorem sum_active_X_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ} {T r : ℝ}
+    (hT : 0 ≤ T) (hr0 : 0 ≤ r) (hr : r + 1453 / 2 ≤ T * (499 / 500))
+    (hμ : Admissible (flipSet k) T (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) (v : (memoryTowerX k).V) :
     ∑ s with v ∈ (memoryTowerX k).act (bdlPullSynX k (boolSyndrome (s ∆ m))), μ s ≤
-      Real.exp (1500 * m.card) * Real.exp (-22 * (27 / 16 : ℝ) ^ (memoryTowerX k).gen v) := by
+      Real.exp (2 * T * m.card) * Real.exp (-r * (27 / 16 : ℝ) ^ (memoryTowerX k).gen v) := by
   refine (memoryTowerX_good k).weight_active_le hμ.nonneg
-    (S := fun s => bdlPullSynX k (boolSyndrome (s ∆ m))) (fun s hs => ?_)
+    (S := fun s => bdlPullSynX k (boolSyndrome (s ∆ m))) (fun s hs => ?_) hr0
     (fun e : BDLWeldedQubit k → ZMod 2 => ?_) v
   · obtain ⟨g₀, rfl⟩ := hμ.realizable s hs
     obtain ⟨g₁, rfl⟩ := hm
     refine ⟨bdlPullChain k (g₀ + g₁).1, ?_⟩
     rw [← flipSet_add, bdlPullSynX_flipSet]
     rfl
-  · have hbound := sum_subset_shift_le hμ (bdlPushChain k e, 0) m
+  · have hbound := sum_subset_shift_le hT hr hμ (bdlPushChain k e, 0) m
     rw [card_flipSet_push_X] at hbound
     refine (sum_filter_mono hμ.nonneg fun s hs => ?_).trans hbound
     rw [flipSet_push_X]
@@ -167,20 +172,21 @@ theorem sum_active_X_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) →
 
 open Classical in
 /-- The probability that the vertex `v` is violated after a shift of the syndrome by `m`. -/
-theorem sum_active_Z_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ}
-    (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
+theorem sum_active_Z_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ} {T r : ℝ}
+    (hT : 0 ≤ T) (hr0 : 0 ≤ r) (hr : r + 1453 / 2 ≤ T * (499 / 500))
+    (hμ : Admissible (flipSet k) T (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) (v : (memoryTowerZ k).V) :
     ∑ s with v ∈ (memoryTowerZ k).act (bdlPullSynZ k (boolSyndrome (s ∆ m))), μ s ≤
-      Real.exp (1500 * m.card) * Real.exp (-22 * (27 / 16 : ℝ) ^ (memoryTowerZ k).gen v) := by
+      Real.exp (2 * T * m.card) * Real.exp (-r * (27 / 16 : ℝ) ^ (memoryTowerZ k).gen v) := by
   refine (memoryTowerZ_good k).weight_active_le hμ.nonneg
-    (S := fun s => bdlPullSynZ k (boolSyndrome (s ∆ m))) (fun s hs => ?_)
+    (S := fun s => bdlPullSynZ k (boolSyndrome (s ∆ m))) (fun s hs => ?_) hr0
     (fun e : BDLWeldedQubit k → ZMod 2 => ?_) v
   · obtain ⟨g₀, rfl⟩ := hμ.realizable s hs
     obtain ⟨g₁, rfl⟩ := hm
     refine ⟨bdlPullChain k (g₀ + g₁).2, ?_⟩
     rw [← flipSet_add, bdlPullSynZ_flipSet]
     rfl
-  · have hbound := sum_subset_shift_le hμ (0, bdlPushChain k e) m
+  · have hbound := sum_subset_shift_le hT hr hμ (0, bdlPushChain k e) m
     rw [card_flipSet_push_Z] at hbound
     refine (sum_filter_mono hμ.nonneg fun s hs => ?_).trans hbound
     rw [flipSet_push_Z]
@@ -343,31 +349,35 @@ lemma disjoint_of_notMem_badSet [K : LocalCleaners] {k : ℕ} {BX : Finset (memo
 
 /-- The bound for one violated vertex is uniform in the vertices of generation at least `k` and in
 the shifts by at most `h` checks. -/
-lemma exp_mul_exp_gen_le {k n c h : ℕ} (hn : k ≤ n) (hc : c ≤ h) :
-    Real.exp (1500 * c) * Real.exp (-22 * (27 / 16 : ℝ) ^ n) ≤
-      Real.exp (1500 * h) * Real.exp (-22 * w k) := by
+lemma exp_mul_exp_gen_le {k n c h : ℕ} {T r : ℝ} (hT : 0 ≤ T) (hr0 : 0 ≤ r) (hn : k ≤ n)
+    (hc : c ≤ h) :
+    Real.exp (2 * T * c) * Real.exp (-r * (27 / 16 : ℝ) ^ n) ≤
+      Real.exp (2 * T * h) * Real.exp (-r * w k) := by
   have h1 : w k ≤ (27 / 16 : ℝ) ^ n := pow_le_pow_right₀ (by norm_num) hn
   have h2 : (c : ℝ) ≤ h := by exact_mod_cast hc
+  have h3 := mul_le_mul_of_nonneg_left h1 hr0
+  have h4 := mul_le_mul_of_nonneg_left h2 hT
   rw [← Real.exp_add, ← Real.exp_add]
   exact Real.exp_le_exp.mpr (by linarith)
 
 open Classical in
 /-- The probability that the syndrome is bad after a shift by a realizable set `m`. -/
-lemma sum_mem_badSet_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ}
-    (hμ : Admissible (flipSet k) 750 (499 / 500) μ) {m : Finset (Check k)}
+lemma sum_mem_badSet_le [K : LocalCleaners] {k : ℕ} {μ : Finset (Check k) → ℝ} {T r : ℝ}
+    (hT : 0 ≤ T) (hr0 : 0 ≤ r) (hr : r + 1453 / 2 ≤ T * (499 / 500))
+    (hμ : Admissible (flipSet k) T (499 / 500) μ) {m : Finset (Check k)}
     (hm : Realizable (flipSet k) m) {h : ℕ} (hmh : m.card ≤ h) {BX : Finset (memoryTowerX k).V}
     {BZ : Finset (memoryTowerZ k).V} (hX : ∀ v ∈ BX, k ≤ (memoryTowerX k).gen v)
     (hZ : ∀ v ∈ BZ, k ≤ (memoryTowerZ k).gen v) :
     ∑ s with s ∆ m ∈ badSet k BX BZ, μ s ≤
-      (BX.card + BZ.card) * (Real.exp (1500 * h) * Real.exp (-22 * w k)) := by
+      (BX.card + BZ.card) * (Real.exp (2 * T * h) * Real.exp (-r * w k)) := by
   have h1 : ∑ s with ∃ v ∈ BX, v ∈ (memoryTowerX k).act (bdlPullSynX k (boolSyndrome (s ∆ m))),
-      μ s ≤ BX.card * (Real.exp (1500 * h) * Real.exp (-22 * w k)) :=
+      μ s ≤ BX.card * (Real.exp (2 * T * h) * Real.exp (-r * w k)) :=
     sum_exists_le hμ.nonneg BX fun v hv =>
-      (sum_active_X_le hμ hm v).trans (exp_mul_exp_gen_le (hX v hv) hmh)
+      (sum_active_X_le hT hr0 hr hμ hm v).trans (exp_mul_exp_gen_le hT hr0 (hX v hv) hmh)
   have h2 : ∑ s with ∃ v ∈ BZ, v ∈ (memoryTowerZ k).act (bdlPullSynZ k (boolSyndrome (s ∆ m))),
-      μ s ≤ BZ.card * (Real.exp (1500 * h) * Real.exp (-22 * w k)) :=
+      μ s ≤ BZ.card * (Real.exp (2 * T * h) * Real.exp (-r * w k)) :=
     sum_exists_le hμ.nonneg BZ fun v hv =>
-      (sum_active_Z_le hμ hm v).trans (exp_mul_exp_gen_le (hZ v hv) hmh)
+      (sum_active_Z_le hT hr0 hr hμ hm v).trans (exp_mul_exp_gen_le hT hr0 (hZ v hv) hmh)
   rw [add_mul]
   refine le_trans ?_ ((sum_or_le (dpq := fun _ => Classical.propDecidable _) hμ.nonneg).trans
     (add_le_add h1 h2))
@@ -378,20 +388,21 @@ end RareEvent
 open Classical in
 /-- For operators supported in a cube of side `R`, the signs of the decoder change by the
 commutation sign with the logical operators, except on a set of syndromes whose probability is at
-most `C exp (-22 w)` for every admissible weight, also after the change of the syndrome. -/
-theorem exists_rare_event [K : LocalCleaners] (R : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∃ k₁ : ℕ, ∀ k, k₁ ≤ k →
+most `C exp (-r w)` for every admissible weight, also after the change of the syndrome. -/
+theorem exists_rare_event [K : LocalCleaners] (R : ℕ) {T r : ℝ} (hT : 0 ≤ T) (hr0 : 0 ≤ r)
+    (hr : r + 1453 / 2 ≤ T * (499 / 500)) : ∃ C : ℝ, 0 ≤ C ∧ ∃ k₁ : ℕ, ∀ k, k₁ ≤ k →
     ∃ Bad : Finset (Finset (Check k)),
       ∀ (x : Site k) (g : PauliChain k),
         (∀ p, g.1 p ≠ 0 ∨ g.2 p ≠ 0 → p.1 ∈ boxCube x R) →
         (∀ s, Realizable (flipSet k) s → s ∉ Bad → s ∆ flipSet k g ∉ Bad →
           signX k (s ∆ flipSet k g) * signX k s = pauliSign g (logicalX k) ∧
           signZ k (s ∆ flipSet k g) * signZ k s = pauliSign g (logicalZ k)) ∧
-        ∀ μ, Admissible (flipSet k) 750 (499 / 500) μ →
-          ∑ s with (s ∈ Bad ∨ s ∆ flipSet k g ∈ Bad), μ s ≤ C * Real.exp (-22 * w k) := by
+        ∀ μ, Admissible (flipSet k) T (499 / 500) μ →
+          ∑ s with (s ∈ Bad ∨ s ∆ flipSet k g ∈ Bad), μ s ≤ C * Real.exp (-r * w k) := by
   obtain ⟨CX, hCX⟩ := exists_baseX
   obtain ⟨CZ, hCZ⟩ := exists_baseZ
   obtain ⟨h, hh⟩ := exists_flipSet_card_le R
-  refine ⟨2 * ((CX + CZ) * Real.exp (1500 * h)), by positivity, R + 2, fun k hk => ?_⟩
+  refine ⟨2 * ((CX + CZ) * Real.exp (2 * T * h)), by positivity, R + 2, fun k hk => ?_⟩
   obtain ⟨BX, hBX, hgenX, hsignX⟩ := hCX k
   obtain ⟨BZ, hBZ, hgenZ, hsignZ⟩ := hCZ k
   refine ⟨badSet k BX BZ, fun x g hg => ⟨fun s hs h1 h2 => ?_, fun μ hμ => ?_⟩⟩
@@ -399,13 +410,13 @@ theorem exists_rare_event [K : LocalCleaners] (R : ℕ) : ∃ C : ℝ, 0 ≤ C �
     obtain ⟨h2X, h2Z⟩ := disjoint_of_notMem_badSet h2
     exact ⟨signX_mul_signX hk hsignX hg hs h1X h2X, signZ_mul_signZ hk hsignZ hg hs h1Z h2Z⟩
   · have hcard : (BX.card : ℝ) + BZ.card ≤ CX + CZ := by exact_mod_cast add_le_add hBX hBZ
-    have hbound : ((BX.card : ℝ) + BZ.card) * (Real.exp (1500 * h) * Real.exp (-22 * w k)) ≤
-        (CX + CZ) * (Real.exp (1500 * h) * Real.exp (-22 * w k)) :=
+    have hbound : ((BX.card : ℝ) + BZ.card) * (Real.exp (2 * T * h) * Real.exp (-r * w k)) ≤
+        (CX + CZ) * (Real.exp (2 * T * h) * Real.exp (-r * w k)) :=
       mul_le_mul_of_nonneg_right hcard (by positivity)
-    have hzero := sum_mem_badSet_le hμ ⟨0, flipSet_zero k⟩ (h := h) (by simp) hgenX hgenZ
-    have hshift := sum_mem_badSet_le hμ ⟨g, rfl⟩ (hh k x g hg) hgenX hgenZ
+    have hzero := sum_mem_badSet_le hT hr0 hr hμ ⟨0, flipSet_zero k⟩ (h := h) (by simp) hgenX hgenZ
+    have hshift := sum_mem_badSet_le hT hr0 hr hμ ⟨g, rfl⟩ (hh k x g hg) hgenX hgenZ
     have hzero' : ∑ s with s ∈ badSet k BX BZ, μ s ≤
-        (BX.card + BZ.card) * (Real.exp (1500 * h) * Real.exp (-22 * w k)) := by
+        (BX.card + BZ.card) * (Real.exp (2 * T * h) * Real.exp (-r * w k)) := by
       refine (sum_filter_mono hμ.nonneg fun s hs => ?_).trans hzero
       rwa [← Finset.bot_eq_empty, symmDiff_bot]
     refine (sum_or_le hμ.nonneg).trans ((add_le_add (hzero'.trans hbound)

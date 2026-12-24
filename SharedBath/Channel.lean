@@ -67,14 +67,15 @@ def traceNorm {m : Type} [Fintype m] [DecidableEq m] (M : Matrix m m ℂ) : ℝ 
   ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self M).eigenvalues i)
 
 /-- The map `Φ ⊗ id_n` on matrices over `ℂ² ⊗ ℂⁿ`: apply `Φ` to each `2 × 2` block. -/
-def ampliation (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) (n : ℕ)
-    (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ :=
+def ampliation {m : Type} (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ) (n : ℕ)
+    (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) : Matrix (m × Fin n) (m × Fin n) ℂ :=
   fun p q => Φ (fun i j => X (i, p.2) (j, q.2)) p.1 q.1
 
-/-- The diamond norm `‖Φ‖_⋄ = sup_n sup_{‖X‖₁ ≤ 1} ‖(Φ ⊗ id_n)(X)‖₁`, without a factor `1/2`.
-The set in this definition is nonempty and bounded, so `sSup` is its least upper bound, see
-`isLUB_diamondNorm`. -/
-def diamondNorm (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) : ℝ :=
+/-- The diamond norm `‖Φ‖_⋄ = sup_n sup_{‖X‖₁ ≤ 1} ‖(Φ ⊗ id_n)(X)‖₁` of a map from the operators on
+a qubit to the operators on `ℂ^m`, without a factor `1/2`. The set in this definition is nonempty
+and bounded, so `sSup` is its least upper bound, see `isLUB_diamondNorm`. -/
+def diamondNorm {m : Type} [Fintype m] [DecidableEq m]
+    (Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix m m ℂ) : ℝ :=
   sSup {r : ℝ | ∃ (n : ℕ) (X : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ),
     traceNorm X ≤ 1 ∧ r = traceNorm (ampliation Φ n X)}
 

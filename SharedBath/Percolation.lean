@@ -301,16 +301,17 @@ theorem exp_neg_le_inv_degree :
   rw [Real.exp_neg, one_div]
   exact inv_anti₀ (by positivity) (h1.trans h2)
 
-/-- The weight `exp (-(1497/2) * m)` of a cluster with `n` violated checks at all levels and `m`
-violated checks at the top level is at most `exp (-22 * g)` times the counting factor of the
+/-- The weight `exp (-(r + 1453/2) * m)` of a cluster with `n` violated checks at all levels and `m`
+violated checks at the top level is at most `exp (-r * g)` times the counting factor of the
 cluster. -/
-theorem exp_weight_le {n m : ℕ} {g : ℝ} (hn : 11 * n ≤ 54 * m) (hg : g ≤ m) :
-    Real.exp (-(1497 / 2) * m) ≤ Real.exp (-22 * g) *
+theorem exp_weight_le {n m : ℕ} {g r : ℝ} (hr : 0 ≤ r) (hn : 11 * n ≤ 54 * m) (hg : g ≤ m) :
+    Real.exp (-(r + 1453 / 2) * m) ≤ Real.exp (-r * g) *
       (1 / (3 * (((32 + 1353 * WeldedHierarchy.bdlSingleStepFactor : ℕ) : ℝ) + 1))) ^ n := by
   have hn' : (11 : ℝ) * n ≤ 54 * m := by exact_mod_cast hn
-  calc Real.exp (-(1497 / 2) * m)
-      ≤ Real.exp (-22 * g + n * -(15983 / 108)) := Real.exp_le_exp.mpr (by linarith)
-    _ = Real.exp (-22 * g) * Real.exp (-(15983 / 108)) ^ n := by
+  have hg' : r * g ≤ r * m := mul_le_mul_of_nonneg_left hg hr
+  calc Real.exp (-(r + 1453 / 2) * m)
+      ≤ Real.exp (-r * g + n * -(15983 / 108)) := Real.exp_le_exp.mpr (by linarith)
+    _ = Real.exp (-r * g) * Real.exp (-(15983 / 108)) ^ n := by
         rw [Real.exp_add, Real.exp_nat_mul]
     _ ≤ _ := by
         gcongr
@@ -329,15 +330,15 @@ open Percolation
 
 open Classical in
 /-- **Percolation bound.** Let `μ` be a nonnegative weight on realizable syndromes `S ω`. If the
-weight of the syndromes that contain a given syndrome `∂e` is at most `A * exp (-(1497/2) * |∂e|)`,
-then the weight of the syndromes for which the vertex `v` of the tower is violated is at most
-`A * exp (-22 * (27/16) ^ gen v)`. -/
+weight of the syndromes that contain a given syndrome `∂e` is at most
+`A * exp (-(r + 1453/2) * |∂e|)`, then the weight of the syndromes for which the vertex `v` of the
+tower is violated is at most `A * exp (-r * (27/16) ^ gen v)`. -/
 theorem Tower.Good.weight_active_le {B : BundledCSSCode3D} {T : Tower B} (hT : T.Good 54)
     {Ω : Type} [Fintype Ω] {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω) {S : Ω → B.M_X → ZMod 2}
-    (hS : ∀ ω, μ ω ≠ 0 → ∃ e, syndrome B.code e = S ω) {A : ℝ}
+    (hS : ∀ ω, μ ω ≠ 0 → ∃ e, syndrome B.code e = S ω) {A r : ℝ} (hr : 0 ≤ r)
     (hA : ∀ e, ∑ ω with (∀ x, syndrome B.code e x ≠ 0 → S ω x ≠ 0), μ ω ≤
-      A * Real.exp (-(1497 / 2) * syndromeWeightNat (syndrome B.code e))) (v : T.V) :
-    ∑ ω with v ∈ T.act (S ω), μ ω ≤ A * Real.exp (-22 * (27 / 16 : ℝ) ^ T.gen v) := by
+      A * Real.exp (-(r + 1453 / 2) * syndromeWeightNat (syndrome B.code e))) (v : T.V) :
+    ∑ ω with v ∈ T.act (S ω), μ ω ≤ A * Real.exp (-r * (27 / 16 : ℝ) ^ T.gen v) := by
   have hA0 : 0 ≤ A :=
     nonneg_of_mul_nonneg_left ((Finset.sum_nonneg fun ω _ => hμ ω).trans (hA 0)) (Real.exp_pos _)
   -- `C` consists of the possible components of `v`. For `G ∈ C` the chain `e G` realizes `G`.
@@ -364,7 +365,7 @@ theorem Tower.Good.weight_active_le {B : BundledCSSCode3D} {T : Tower B} (hT : T
   calc ∑ ω with v ∈ T.act (S ω), μ ω
       ≤ ∑ G ∈ C, ∑ ω with (∀ x, syndrome B.code (e G) x ≠ 0 → S ω x ≠ 0), μ ω :=
         sum_filter_le_sum_sum hμ _ C _ hcover
-    _ ≤ ∑ G ∈ C, A * Real.exp (-22 * (27 / 16 : ℝ) ^ T.gen v) *
+    _ ≤ ∑ G ∈ C, A * Real.exp (-r * (27 / 16 : ℝ) ^ T.gen v) *
           (1 / (3 * (((32 + 1353 * WeldedHierarchy.bdlSingleStepFactor : ℕ) : ℝ) + 1))) ^
             G.card := by
         refine Finset.sum_le_sum fun G hG => (hA (e G)).trans ?_
@@ -373,11 +374,11 @@ theorem Tower.Good.weight_active_le {B : BundledCSSCode3D} {T : Tower B} (hT : T
         have hgen := hT.gen_le (e G) v (by rw [hact]; exact (Finset.mem_filter.mp hG).2.1.1)
         rw [hact] at hcard
         rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left (exp_weight_le hcard hgen) hA0
-    _ = A * Real.exp (-22 * (27 / 16 : ℝ) ^ T.gen v) * ∑ G ∈ C,
+        exact mul_le_mul_of_nonneg_left (exp_weight_le hr hcard hgen) hA0
+    _ = A * Real.exp (-r * (27 / 16 : ℝ) ^ T.gen v) * ∑ G ∈ C,
           (1 / (3 * (((32 + 1353 * WeldedHierarchy.bdlSingleStepFactor : ℕ) : ℝ) + 1))) ^
             G.card := by rw [Finset.mul_sum]
-    _ ≤ A * Real.exp (-22 * (27 / 16 : ℝ) ^ T.gen v) :=
+    _ ≤ A * Real.exp (-r * (27 / 16 : ℝ) ^ T.gen v) :=
         mul_le_of_le_one_right (mul_nonneg hA0 (Real.exp_pos _).le)
           (sum_connected_le_one hT.degree_le v C fun G hG => (Finset.mem_filter.mp hG).2.1)
 

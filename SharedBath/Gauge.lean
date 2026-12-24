@@ -18,7 +18,8 @@ operator of the cluster hierarchies. Let the local term with chains `c` change t
 violated check of the hierarchies is close to the term, then this product is supported near the
 term, and it commutes with `g` when `g` violates no check near the term (`sign_eq`). So a term far
 from the flip set of `g` is bad only if a rare event happens near the term (`sum_bad_le`). The
-probabilities of these events are summed over all terms with `GaugeSum.exists_sum_le`.
+suprema of these probabilities over all admissible weights are summed over all terms with
+`GaugeSum.exists_sum_le`.
 -/
 
 noncomputable section
@@ -163,8 +164,11 @@ theorem sum_near_X_le [K : LocalCleaners] {k n C₀ h : ℕ} {μ : Finset (Check
       C₀ * (Real.exp (1500 * h) * decay n) := by
   have hd := decay_nonneg n
   refine sum_not_disjoint_le hμ.nonneg (by positivity) hcard fun v hv =>
-    (sum_active_X_le hμ hm v).trans ?_
+    (sum_active_X_le (T := 750) (r := 22) (by norm_num) (by norm_num) (by norm_num) hμ hm v).trans ?_
   have := exp_gen_le_decay (hgen v hv)
+  have h1 : (m.card : ℝ) ≤ h := by exact_mod_cast hmh
+  have h2 : Real.exp (2 * 750 * m.card) ≤ Real.exp (1500 * h) :=
+    Real.exp_le_exp.mpr (by linarith)
   gcongr
 
 open Classical in
@@ -178,8 +182,11 @@ theorem sum_near_Z_le [K : LocalCleaners] {k n C₀ h : ℕ} {μ : Finset (Check
       C₀ * (Real.exp (1500 * h) * decay n) := by
   have hd := decay_nonneg n
   refine sum_not_disjoint_le hμ.nonneg (by positivity) hcard fun v hv =>
-    (sum_active_Z_le hμ hm v).trans ?_
+    (sum_active_Z_le (T := 750) (r := 22) (by norm_num) (by norm_num) (by norm_num) hμ hm v).trans ?_
   have := exp_gen_le_decay (hgen v hv)
+  have h1 : (m.card : ℝ) ≤ h := by exact_mod_cast hmh
+  have h2 : Real.exp (2 * 750 * m.card) ≤ Real.exp (1500 * h) :=
+    Real.exp_le_exp.mpr (by linarith)
   gcongr
 
 /-- A local change of a chain on the lattice changes the chain of the welded code only in a ball. -/
@@ -251,6 +258,7 @@ end Gauge
 
 open Gauge GaugeGeometry GaugeRecovery GaugeSum in
 seal pauliSign in
+open Classical in
 /-- For every Pauli operator `g` with a nonempty flip set there is a sign function on syndromes that
 reproduces the commutation signs of the local terms with `g`, up to events of total probability
 at most `Cstar * |flipSet k g|`. The constant depends only on the side `R` of the supports of the
@@ -269,13 +277,26 @@ theorem exists_gaugeBound [K : LocalCleaners] (R D : ℕ) :
   obtain ⟨Cstar, hC, hsum⟩ := exists_sum_le D (K + collarConstRCABDL * (2 * K + 1)) bdlLambda c
     hb.le (A := 4 * C₀ * Real.exp (1500 * h)) (by positivity)
   refine ⟨Cstar, hC, c, fun k hk Λ _ L g hg => ?_⟩
-  refine ⟨fun s => pauliSign (recovery k s) g, fun s => pauliSign_eq k _ g, fun μ hμ => ?_⟩
+  let weights : Λ → Set ℝ := fun ℓ => {x | ∃ μ, Admissible (flipSet k) 750 (499 / 500) μ ∧
+    x = ∑ s with Realizable L.data.syn (s ∆ L.data.mask ℓ) ∧
+      pauliSign (recovery k (s ∆ L.data.mask ℓ)) g * pauliSign (recovery k s) g ≠ L.data.sgn g ℓ,
+        μ s}
+  have hle : ∀ ℓ, ∀ x ∈ weights ℓ, x ≤ 1 := by
+    rintro ℓ x ⟨μ, hμ, rfl⟩
+    exact (sum_filter_le hμ.nonneg).trans hμ.total
+  refine ⟨fun s => pauliSign (recovery k s) g, fun s => pauliSign_eq k _ g,
+    fun ℓ => sSup (weights ℓ), fun ℓ => Real.sSup_nonneg ?_, ?_, fun μ hμ ℓ =>
+      le_csSup ⟨1, hle ℓ⟩ ⟨μ, hμ, rfl⟩⟩
+  · rintro x ⟨μ, hμ, rfl⟩
+    exact sum_nonneg fun s _ => hμ.nonneg s
   refine hsum k (flipSet k g).card Λ _
     (fun n ℓ => ∃ j ∈ flipSet k g, boxDist (L.corner ℓ) (checkSite j) ≤
       (K + collarConstRCABDL * (2 * K + 1)) * bdlLambda ^ n)
-    (by omega) (card_pos.mpr hg) (fun ℓ => ?_) (fun n hn ℓ hfar => ?_) (fun n => ?_) ?_
-  · exact (sum_filter_le hμ.nonneg).trans hμ.total.le
-  · obtain ⟨h1, h2, h3⟩ := scale_bounds (n := n) (k := k) collarConstRCABDL hb.le hc (by omega)
+    (by omega) (card_pos.mpr hg) (fun ℓ => Real.sSup_le (hle ℓ) zero_le_one)
+    (fun n hn ℓ hfar => ?_) (fun n => ?_) ?_
+  · refine Real.sSup_le ?_ (mul_nonneg (by positivity) (decay_nonneg n))
+    rintro x ⟨μ, hμ, rfl⟩
+    obtain ⟨h1, h2, h3⟩ := scale_bounds (n := n) (k := k) collarConstRCABDL hb.le hc (by omega)
     obtain ⟨hX, hZ⟩ := hloc k n (by omega)
     have hr : |C₁ * (bdlLambda : ℝ) ^ n| ≤ ((K * bdlLambda ^ n : ℕ) : ℝ) := by
       have hbn : (0 : ℝ) ≤ (bdlLambda : ℝ) ^ n := pow_nonneg (Nat.cast_nonneg _) n

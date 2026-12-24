@@ -78,7 +78,7 @@ theorem admissible_weight [Nonempty n] (M : SyndromeModel n I Λ Γ) {T θ β : 
     simp [weight, h]
   total := by
     rw [sum_weight, M.P_sum, mul_one]
-    exact div_self (partition_pos M β).ne'
+    exact (div_self (partition_pos M β).ne').le
   window g q hq := by
     rw [sum_weight, div_le_iff₀ (partition_pos M β)]
     exact hwin g q hq
@@ -168,8 +168,8 @@ theorem partition_scale_le [Nonempty n] (M : SyndromeModel n I Λ Γ) {J T θ Cs
     (hadm : Admissible M.syn T θ (weight (scale M (M.sgn g)) β)) :
     partition (scale M (M.sgn g)) β ≤
       Real.exp (2 * β * J * (Cstar * (M.syn g).card)) * partition M β := by
-  obtain ⟨σ, hσ, hμ⟩ := hgauge g hg
-  specialize hμ _ hadm
+  obtain ⟨σ, hσ, p, -, hp, hμ⟩ := hgauge g hg
+  replace hμ := (Finset.sum_le_sum fun ℓ _ => hμ _ hadm ℓ).trans hp
   set M' := scale M (M.sgn g) with hM'
   set S := fn M fun s => (σ s : ℂ) with hS
   have hSS : S * S = 1 := sign_mul_self M hσ
