@@ -1,22 +1,23 @@
 import SharedBath
 
 /-!
-# The main theorem for every choice of the vertex shifts
+# The main theorems for every choice of the vertex shifts
 
 In Step 1 of Hayden's construction the vertices of the code are shifted. His paper proves that
 suitable shifts exist (Proposition 2.4), and his Lean formalization takes some suitable shifts with
-the axiom of choice, `bdlLLLPerturbation`. The memory in `SharedBath.uniform_storage` is built with
-these shifts.
+the axiom of choice, `bdlLLLPerturbation`. The memory in the four main theorems is built with these
+shifts.
 
-This script checks that the theorem holds for all suitable shifts. It copies each definition and
-each proof behind `uniform_storage` that depends on `bdlLLLPerturbation`, with the shifts as a
+This script checks that the theorems hold for all suitable shifts. It copies each definition and
+each proof behind the four theorems that depends on `bdlLLLPerturbation`, with the shifts as a
 parameter `S`, and the kernel checks each copy. Only the shifts and the two lemmas that unfold them
-are replaced by hand. The last theorem in this file, `uniform_storage_of_shifts`, is
-`uniform_storage` for every `S`. Its constants may depend on `S`, which is part of the code
+are replaced by hand. The theorems at the end of this file, `uniform_storage_of_shifts`,
+`band_observables_of_shifts`, `oscillator_storage_of_shifts` and `product_state_failure_of_shifts`,
+are the four theorems for every `S`. Their constants may depend on `S`, which is part of the code
 construction.
 
-Run it with `lake env lean scripts/AllShifts.lean`. It takes less than a minute. If the kernel
-rejects a copy, then Lean reports an error.
+Run it with `lake env lean scripts/AllShifts.lean`. It takes about a minute. If the kernel rejects a
+copy, then Lean reports an error.
 -/
 
 open Lean Meta Elab Command
@@ -129,10 +130,11 @@ def copy (new : Name → Option Name) (c : ConstantInfo) : MetaM Unit :=
     | .ctorInfo _ | .recInfo _ => pure ()
     | _ => throwError "cannot copy {c.name}"
 
-/-- Copy all declarations behind `root` that depend on the shifts. The copy of `n` is `Copy.n`. -/
-def copyAll (root : Name) : MetaM Unit := do
+/-- Copy all declarations behind the declarations `roots` that depend on the shifts. The copy of `n`
+is `Copy.n`. -/
+def copyAll (roots : List Name) : MetaM Unit := do
   let env ← getEnv
-  let ((), (_, all)) := (visit env root).run ({}, #[])
+  let ((), (_, all)) := (roots.forM (visit env)).run ({}, #[])
   let mut dep : NameSet := .ofList (byHand.map (·.1))
   let mut todo : Array ConstantInfo := #[]
   for c in all do
@@ -144,16 +146,19 @@ def copyAll (root : Name) : MetaM Unit := do
     if old.contains n then byHand.lookup n <|> some (`Copy ++ n) else none
   for c in todo do copy new c
   -- No copy depends on the shifts of the formalization.
-  let ((), (seen, _)) := (visit (← getEnv) (`Copy ++ root)).run ({}, #[])
+  let env' ← getEnv
+  let ((), (seen, _)) := (roots.forM fun n => visit env' (`Copy ++ n)).run ({}, #[])
   if seen.any old.contains then throwError "a copy depends on the original declarations"
-  logInfo m!"copied {todo.size} of the {all.size} declarations behind {root}"
+  logInfo m!"copied {todo.size} of the {all.size} declarations behind {roots}"
 
-run_meta copyAll ``SharedBath.uniform_storage
+run_meta copyAll [``SharedBath.uniform_storage, ``SharedBath.band_observables,
+  ``SharedBath.oscillator_storage, ``SharedBath.product_state_failure,
+  ``SharedBath.FieldCoupling.exists_eigenbasis]
 
-/-! ## The result -/
+/-! ## The results -/
 
-open SharedBath
-open scoped ENNReal Matrix.Norms.L2Operator
+open SharedBath Filter
+open scoped ENNReal Kronecker Topology Matrix.Norms.L2Operator
 
 /-- Theorem 1 of the note for all suitable shifts `S`. The definitions with a name `Copy.…` are the
 definitions of the project with the shifts `S`. The other ones do not depend on the shifts. -/
@@ -177,7 +182,59 @@ theorem uniform_storage_of_shifts (S : Shifts) (R d₀ : ℕ) :
             Real.exp (-2 * w k)) :=
   Copy.SharedBath.uniform_storage S R d₀
 
+/-- Theorem 2 of the note for all suitable shifts `S`. -/
+theorem band_observables_of_shifts (S : Shifts) (R d₀ : ℕ) :
+    ∃ Jstar : ℝ, 0 < Jstar ∧ ∃ C : ℝ, ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
+      ∀ (ι : Type) [Fintype ι] (c : Coupling k Unit ι R d₀), (∀ i, ‖c.V i‖ ≤ Jstar) →
+      ∀ (m : ℕ) (e : OrderedEigenbasis (Copy.SharedBath.Coupling.hamiltonian S c) (m + 2)),
+        let H := Copy.SharedBath.Coupling.hamiltonian S c
+        e.E 1 - e.E 0 ≤ C * siteCount k * Real.exp (-(45 / 2) * w k) ∧
+        ∀ A₀ ∈ ({Copy.SharedBath.Xdec S haydenCleaners k ⊗ₖ (1 : Matrix Unit Unit ℂ),
+            Copy.SharedBath.Zdec S haydenCleaners k ⊗ₖ (1 : Matrix Unit Unit ℂ)} :
+            Set (Matrix (Spins k × Unit) (Spins k × Unit) ℂ)),
+          ‖(H * A₀ - A₀ * H) * e.lowProjection‖ ≤
+            C * siteCount k * Real.exp (-(45 / 2) * w k) ∧
+          ∀ t : ℝ, ‖((evolution H t).conjTranspose * A₀ * evolution H t - A₀) *
+              e.lowProjection‖ ≤ C * siteCount k * |t| * Real.exp (-(45 / 2) * w k) :=
+  Copy.SharedBath.band_observables S R d₀
+
+/-- Theorem 3 of the note for all suitable shifts `S`. -/
+theorem oscillator_storage_of_shifts (S : Shifts) (R d₀ : ℕ) :
+    ∃ Jstar : ℝ, 0 < Jstar ∧ ∃ k₀ : ℕ, ∀ M₀ : ℝ, ∃ C : ℝ, ∀ k : ℕ, k₀ ≤ k →
+      ∀ (G : Type) [Fintype G] [DecidableEq G]
+        (fac : Copy.SharedBath.LogicalFactorization S haydenCleaners k G)
+        (b : Type) [Fintype b] [DecidableEq b] [Nonempty b]
+        (ι κ r : Type) [Fintype ι] [Fintype κ] [Fintype r] [DecidableEq r]
+        (c : FieldCoupling k b ι κ r R d₀),
+        (∀ i, ‖c.V i‖ ≤ Jstar) → (∀ i, ∑ j, ∑ s, |c.u i s * c.u j s| / c.ω s ≤ Jstar) →
+        (∀ i, ∑ s, c.u i s ^ 2 ≤ M₀) →
+      ∀ (I : Type) (e : Eigenbasis (Copy.SharedBath.FieldCoupling.hamiltonian S c) I)
+        (β : ℝ≥0∞), 750 ≤ β → ∀ t : ℝ,
+        diamondNorm (Copy.SharedBath.fieldStorageChannel S fac e β t - LinearMap.id) ≤
+          min 2 (C * siteCount k * |t| * Real.exp (-10 * w k)) :=
+  Copy.SharedBath.oscillator_storage S R d₀
+
+/-- Theorem 4 of the note for all suitable shifts `S`. -/
+theorem product_state_failure_of_shifts (S : Shifts) :
+    ∃ R d₀ : ℕ, ∀ β : ℝ≥0∞, 750 ≤ β → β < ∞ →
+      ∃ (b ι : ℕ → Type) (_ : ∀ k, Fintype (b k)) (_ : ∀ k, DecidableEq (b k))
+        (_ : ∀ k, Nonempty (b k)) (_ : ∀ k, Fintype (ι k))
+        (c : ∀ k, Coupling k (b k) (ι k) R d₀) (t : ℕ → ℝ),
+        Tendsto (fun k => ⨆ i, ‖(c k).V i‖) atTop (𝓝 0) ∧
+        (∀ k i, partialTraceLeft ((c k).V i) = 0) ∧
+        (∃ C p : ℕ, ∀ k, 0 ≤ t k ∧ t k ≤ C * (siteCount k : ℝ) ^ p ∧
+          Fintype.card (b k) ≤ C * siteCount k ^ p) ∧
+        ∀ (G : ℕ → Type) [∀ k, Fintype (G k)] [∀ k, DecidableEq (G k)]
+          (fac : ∀ k, Copy.SharedBath.LogicalFactorization S haydenCleaners k (G k)),
+          Tendsto (fun k => ⨅ σ : {σ : Matrix (Spins k) (Spins k) ℂ // IsState σ},
+            diamondNorm (Copy.SharedBath.productChannel S (fac k) (c k) β (t k) -
+              replacement σ.1)) atTop (𝓝 0) :=
+  Copy.SharedBath.product_state_failure S
+
 #print axioms uniform_storage_of_shifts
+#print axioms band_observables_of_shifts
+#print axioms oscillator_storage_of_shifts
+#print axioms product_state_failure_of_shifts
 
 -- Two of the copies: the replacement step of the construction (Steps 1 and 2) with the shifts `S`,
 -- and the Hamiltonian `H₀`.
