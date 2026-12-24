@@ -1,0 +1,21 @@
+name = "shared-bath-memory"
+version = "0.1.0"
+defaultTargets = ["SharedBath"]
+allowNonModules = true
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.35.0"
+
+[[require]]
+name = "passive-quantum-memory"
+git = "https://github.com/pmhayden/passive-quantum-memory.git"
+rev = "469790f90a50bb90cfce071cd5f0fd2e1e9beaf5"
+
+[[lean_lib]]
+name = "SharedBath"
